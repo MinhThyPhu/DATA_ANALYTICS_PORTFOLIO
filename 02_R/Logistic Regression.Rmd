@@ -1,0 +1,474 @@
+---
+title: "Lab 10 — Logistic Regression and Classification Metrics"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Minh Thy Phu"
+date: "Course Week: 23-Nov"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 10 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 10 Overview
+
+In this lab, you will fit a logistic regression model for a binary outcome.
+
+This lab follows the Week 11 lecture topic:
+
+```text
+Logistic regression · binary outcomes · predicted probabilities · classification metrics
+```
+
+The goal is not only to run `glm()`.
+
+The goal is to explain predicted probabilities, classify observations, create a confusion matrix, and discuss whether the model is useful.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- identify a binary outcome
+- inspect class balance
+- fit a logistic regression model using `glm()`
+- interpret predicted probabilities
+- convert probabilities into classifications
+- create a confusion matrix
+- calculate accuracy, sensitivity, specificity, precision, and recall
+- interpret odds ratios
+- discuss model usefulness
+- write a final project proposal paragraph
+- save model outputs as CSV files
+
+# Files Provided
+
+You will receive:
+
+1. `student_records_week11.csv`
+2. `data_dictionary_week11.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab10/
+  Lab10_YourName.Rmd
+  data/
+    student_records_week11.csv
+    data_dictionary_week11.csv
+  output/
+```
+
+# Required R Concepts
+
+You must use:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `count()`
+- `ggplot()`
+- `geom_boxplot()`
+- `glm()`
+- `family = "binomial"`
+- `summary()`
+- `predict()`
+- `type = "response"`
+- `if_else()`
+- `table()`
+- `mutate()`
+- `write_csv()`
+
+You may also use:
+
+- `broom::tidy()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+library(broom)
+```
+
+# Step 2 — Import the Dataset
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week11.csv")
+data_dictionary <- read_csv("data/data_dictionary_week11.csv")
+```
+
+Inspect the data.
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+data_dictionary
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 780 rows.**
+- What is the binary outcome?
+-> **The binary outcome is the numeric outcome having just 2 possible outcomes.**
+- Which value means the event happened?
+-> **1 means the event happened.**
+- Which predictors might be useful?
+-> **"study_hours_weekly", "attendace_rate", "assignment_completion_rate", "prior_gpa", and "advisor_meetings" might be useful.**
+
+# Step 3 — Inspect the Binary Outcome
+
+```{r, eval=FALSE}
+student_data |>
+  count(passed_exam_label)
+```
+
+Calculate percentages.
+
+```{r, eval=FALSE}
+student_data |>
+  count(passed_exam_label) |>
+  mutate(percent = n / sum(n) * 100)
+```
+
+Answer briefly:
+
+- What percent of students passed?
+-> **Approximately 68.08 percent of students passed.**
+- Is the outcome reasonably balanced?
+-> **The outcome is not reasonably balanced.**
+- Why can class balance affect interpretation of accuracy?
+-> **It is because accuracy could be misleading and the model would completely fail to identify students who are actually at risk.**
+
+# Step 4 — Visualize a Predictor by Outcome
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = passed_exam_label,
+           y = attendance_rate)) +
+  geom_boxplot() +
+  labs(
+    title = "Attendance Rate by Exam Outcome",
+    x = "Exam Outcome",
+    y = "Attendance Rate"
+  )
+```
+
+Answer briefly:
+
+- Do students who passed appear to have higher attendance?
+-> **Yes, students who passed appear to have higher attendance.**
+- Do the groups overlap?
+-> **Yes. the groups overlap.**
+- Why is visualization still useful before logistic regression?
+-> **It is still useful because it helps compare groups and identify outliers in each group.**
+
+# Step 5 — Fit the Logistic Regression Model
+
+```{r, eval=FALSE}
+log_model <- glm(
+  passed_exam ~ study_hours_weekly +
+    attendance_rate +
+    prior_gpa +
+    assignment_completion_rate +
+    advisor_meetings,
+  data = student_data,
+  family = "binomial"
+)
+
+summary(log_model)
+```
+
+Answer briefly:
+
+- Which predictors have positive coefficients?
+-> **All predictors have positive coefficients.**
+- Which predictors appear statistically significant?
+-> **"study_hours_weekly", "attendance_rate", "prior_gpa", and "assignment_completion_rate" appear statistically significant.**
+- Why are coefficients not direct probability changes?
+-> **It is because logistic regression coefficients operate on log-odds, not directly on probabilities.**
+
+# Step 6 — Create Odds Ratios
+
+```{r, eval=FALSE}
+logistic_model_summary <- tidy(log_model) |>
+  mutate(
+    odds_ratio = exp(estimate)
+  )
+
+logistic_model_summary
+```
+
+Answer briefly:
+
+- Which odds ratios are greater than 1?
+-> **All odds ratios are greater than 1.**
+- What does an odds ratio greater than 1 mean?
+-> **It means predictor is associated with higher odds of the event.**
+- Interpret one odds ratio in plain English.
+-> **Holding other predictors constant, each additional weekly study hours is associated with a 8.55-percent increase in the odds of passing exam.**
+
+# Step 7 — Save Logistic Model Summary
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+
+write_csv(
+  logistic_model_summary,
+  "output/logistic_model_summary.csv"
+)
+```
+
+# Step 8 — Generate Predicted Probabilities
+
+```{r, eval=FALSE}
+student_predictions <- student_data |>
+  mutate(
+    predicted_probability = predict(
+      log_model,
+      type = "response"
+    )
+  )
+```
+
+Preview the results.
+
+```{r, eval=FALSE}
+student_predictions |>
+  select(
+    student_id,
+    passed_exam_label,
+    predicted_probability
+  ) |>
+  head()
+```
+
+Answer briefly:
+
+- What does a predicted probability of 0.80 mean?
+-> **A predicted probability of 0.80 means a student has a 0.80 probability of passing.**
+- Why is `type = "response"` important?
+-> **It helps get predicted probabilities instead of log-odds.**
+
+# Step 9 — Classify Observations
+
+Use a 0.50 threshold.
+
+```{r, eval=FALSE}
+student_predictions <- student_predictions |>
+  mutate(
+    predicted_class = if_else(
+      predicted_probability >= 0.50,
+      "Passed",
+      "Did Not Pass"
+    )
+  )
+```
+
+Answer briefly:
+
+- What threshold did you use?
+-> **I used a 0.5 threshold.**
+- What happens if the threshold is lowered?
+-> **If the threshold is lowered, it will classify more observations as positive.**
+- What happens if the threshold is raised?
+-> **If the threshold is raised, it will classify fewer observations as positive.**
+
+# Step 10 — Save Predicted Probabilities
+
+```{r, eval=FALSE}
+predicted_probabilities_output <- student_predictions |>
+  select(
+    student_id,
+    passed_exam_label,
+    predicted_probability,
+    predicted_class
+  )
+
+write_csv(
+  predicted_probabilities_output,
+  "output/predicted_probabilities_output.csv"
+)
+```
+
+# Step 11 — Create a Confusion Matrix
+
+```{r, eval=FALSE}
+confusion_matrix <- table(
+  Actual = student_predictions$passed_exam_label,
+  Predicted = student_predictions$predicted_class
+)
+
+confusion_matrix
+```
+
+Convert to a data frame and save.
+
+```{r, eval=FALSE}
+confusion_matrix_output <- as.data.frame(confusion_matrix)
+
+write_csv(
+  confusion_matrix_output,
+  "output/confusion_matrix_output.csv"
+)
+```
+
+Answer briefly:
+
+- How many predictions were correct?
+-> **585 predictions were correct.**
+- What kinds of errors did the model make?
+-> **The model made false positives (Type I error) and false negatives (Type II errors).**
+- Which error type seems more concerning in this context?
+-> **False positives (Type I error) seem more concerning in this context because the model predicts students who will pass exam, but they actually do not pass.**
+
+# Step 12 — Calculate Accuracy
+
+```{r, eval=FALSE}
+accuracy <- mean(
+  student_predictions$passed_exam_label ==
+    student_predictions$predicted_class
+)
+
+accuracy
+```
+
+Answer briefly:
+
+- What is the model accuracy?
+-> **The model accuracy is 0.75**
+- Is accuracy alone enough to judge the model?
+-> **No, accuracy is not alone enough to judge the model.**
+- Why or why not?
+-> **It is because it can be misleading when classes are imbalanced.**
+
+# Step 13 — Calculate Classification Metrics
+
+Use the confusion matrix counts.
+
+```{r, eval=FALSE}
+tp <- sum(
+  student_predictions$passed_exam_label == "Passed" &
+    student_predictions$predicted_class == "Passed"
+)
+
+tn <- sum(
+  student_predictions$passed_exam_label == "Did Not Pass" &
+    student_predictions$predicted_class == "Did Not Pass"
+)
+
+fp <- sum(
+  student_predictions$passed_exam_label == "Did Not Pass" &
+    student_predictions$predicted_class == "Passed"
+)
+
+fn <- sum(
+  student_predictions$passed_exam_label == "Passed" &
+    student_predictions$predicted_class == "Did Not Pass"
+)
+
+classification_metrics_output <- tibble(
+  metric = c(
+    "accuracy",
+    "sensitivity_recall",
+    "specificity",
+    "precision"
+  ),
+  value = c(
+    (tp + tn) / (tp + tn + fp + fn),
+    tp / (tp + fn),
+    tn / (tn + fp),
+    tp / (tp + fp)
+  )
+)
+
+classification_metrics_output
+```
+
+Save the metrics.
+
+```{r, eval=FALSE}
+write_csv(
+  classification_metrics_output,
+  "output/classification_metrics_output.csv"
+)
+```
+
+# Step 14 — Discuss Model Usefulness
+
+Write 4–6 sentences answering:
+
+- Does the model classify students reasonably well?
+- Which metric is most useful for this context?
+- Are false positives or false negatives more concerning?
+- Would you use this model alone for student advising?
+- What additional information would improve the model?
+
+> The model classifies students reasonably well with accuracy of 75%. Specificity is the most useful for this context because it helps identify students who need academic support. False positives (Type I error) are more concerning because the model predicts students who will pass exam, but they actually do not pass. I would not use this model alone for student advising because it can probably make incorrect predictions. I think "credits_completed", "discussion_posts",and "tutoring_sessions" would improve the model.
+
+# Step 15 — Final Project Proposal Paragraph
+
+Write one paragraph describing your final project proposal.
+
+Include:
+
+- topic area
+- dataset idea
+- outcome variable
+- at least three predictors
+- planned method
+- why the topic matters
+
+Use this frame:
+
+> For my final project, I plan to analyze the factors that are associated with the salary of faculty members at the school using the Salaries dataset from the carData package. My outcome variable will be "salary". Possible predictors include "yrs.since.phd", "yrs.service", "rank", and "discripline". I plan to use simple linear regression and multiple linear regression. This topic matters because it helps schools understand the differences in their salaries in order to support fair salary decisions.
+
+# Final Logistic Regression Conclusion Paragraph
+
+Use this frame:
+
+> I fit a logistic regression model predicting whether a student passed the exam. The outcome was coded as 1 for Passed and 0 for Did Not Pass. The model used predictors including "study_hours_weekly", "attendace_rate", "assignment_completion_rate", "prior_gpa", and "advisor_meetings". The model generated predicted probabilities, which were converted into classifications using a threshold of 0.50. The confusion matrix showed 585 correct predictions and 195 incorrect predictions. The accuracy was 0.75 (75%). Overall, I would describe the model as moderately accurate because it still made incorrect predictions.
+
+# Deliverables
+
+Submit:
+
+1. Completed `.Rmd` file
+2. Rendered PDF or HTML report
+3. `logistic_model_summary.csv`
+4. `predicted_probabilities_output.csv`
+5. `confusion_matrix_output.csv`
+6. `classification_metrics_output.csv`
+7. Final project proposal paragraph
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 30 | Code imports data, fits logistic model, predicts probabilities, classifies, and saves outputs |
+| Binary outcome setup | 15 | Outcome coding and class balance are explained correctly |
+| Model interpretation | 20 | Coefficients, odds ratios, and probabilities are interpreted accurately |
+| Confusion matrix and metrics | 20 | Confusion matrix and classification metrics are calculated and interpreted |
+| Model usefulness discussion | 10 | Student discusses whether model is useful in context |
+| Final project proposal | 5 | Proposal identifies topic, outcome, predictors, and method |
+
+# Common Mistakes to Avoid
+
+- Do not use linear regression for a binary outcome.
+- Do not forget `family = "binomial"`.
+- Do not forget `type = "response"` when predicting probabilities.
+- Do not interpret logistic coefficients as direct probability changes.
+- Do not report accuracy without a confusion matrix.
+- Do not ignore false positives and false negatives.
+- Do not treat predicted probabilities as guarantees.
+- Do not skip the final project proposal paragraph.

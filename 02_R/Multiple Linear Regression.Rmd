@@ -1,0 +1,514 @@
+---
+title: "Lab 9 — Multiple Linear Regression and Model Comparison"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Minh Thy Phu"
+date: "Course Week: 16-Nov"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 9 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 9 Overview
+
+In this lab, you will build and compare simple and multiple linear regression models.
+
+This lab follows the Week 10 lecture topic:
+
+```text
+Multiple linear regression · assumptions · explanatory power · comparing simple vs multivariable models
+```
+
+The goal is not only to run a larger model.
+
+The goal is to explain whether adding predictors improves explanatory power, how coefficients should be interpreted, and whether the model assumptions look reasonable.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- identify an outcome and multiple predictors
+- build a simple regression model
+- build a multiple regression model
+- interpret multiple regression coefficients
+- use the phrase "holding other variables constant"
+- compare \(R^2\) and adjusted \(R^2\)
+- create residual diagnostic plots
+- check predictor correlations
+- generate predictions from a multiple regression model
+- save model output files
+- write a professional model comparison conclusion
+- identify a final project topic and possible dataset
+
+# Files Provided
+
+You will receive:
+
+1. `student_records_week10.csv`
+2. `data_dictionary_week10.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab9/
+  Lab9_YourName.Rmd
+  data/
+    student_records_week10.csv
+    data_dictionary_week10.csv
+  output/
+```
+
+# Required R Concepts
+
+You must use:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `select()`
+- `cor()`
+- `lm()`
+- `summary()`
+- `broom::tidy()`
+- `broom::glance()`
+- `broom::augment()`
+- `predict()`
+- `mutate()`
+- `ggplot()`
+- `geom_point()`
+- `geom_hline()`
+- `stat_qq()`
+- `stat_qq_line()`
+- `write_csv()`
+
+You may also use:
+
+- `car::vif()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+library(broom)
+```
+
+Optional package for VIF:
+
+```{r, eval=FALSE}
+# install.packages("car")
+library(car)
+```
+
+# Step 2 — Import the Dataset
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week10.csv")
+data_dictionary <- read_csv("data/data_dictionary_week10.csv")
+```
+
+Inspect the dataset.
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+View(data_dictionary)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 860 rows.**
+- Which variables are possible outcomes?
+-> **"final_exam_score", "course_grade", "overall_gpa", and "graduation_probability" are possible outcome.**
+- Which variables are possible predictors?
+-> **"credits_completed", "study_hours_weekly", "attendance_rate", "assignment_completion_rate", "prior_gpa", "advisor_meetings", "discussion_posts", "employment_hours", and "final_exam_score" are possible predictors.**
+- Which variables are categorical context variables?
+-> **"program", "campus_region", "online_student" are categorical context variables.**
+
+# Step 3 — Define the Modeling Question
+
+For this lab, use:
+
+```text
+Outcome:
+course_grade
+
+Simple model predictor:
+study_hours_weekly
+
+Multiple model predictors:
+study_hours_weekly
+attendance_rate
+prior_gpa
+assignment_completion_rate
+advisor_meetings
+```
+
+Write the modeling question:
+
+> How well do weekly study hours, attendance rate, prior GPA, assignment completion rate, and advisor meetings explain course grade?
+
+# Step 4 — Create a Simple Scatterplot
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = study_hours_weekly,
+           y = course_grade)) +
+  geom_point() +
+  labs(
+    title = "Course Grade by Weekly Study Hours",
+    x = "Weekly Study Hours",
+    y = "Course Grade"
+  )
+```
+
+Answer briefly:
+
+- Does the relationship appear positive, negative, or unclear?
+-> **The relation ship appear weakly positive.**
+- Is the relationship roughly linear?
+-> **The relationship is not roughly linear.**
+- Are there possible outliers?
+-> **Yes, there are possible outliers.**
+- Why is this useful before modeling?
+-> **This is useful before modeling because it helps us see the relationship between two numeric variables and identify outliers.**
+
+# Step 5 — Build the Simple Regression Model
+
+```{r, eval=FALSE}
+simple_model <- lm(
+  course_grade ~ study_hours_weekly,
+  data = student_data
+)
+
+summary(simple_model)
+```
+
+Answer briefly:
+
+- What is the slope for `study_hours_weekly`?
+-> **The slope is 0.15887**
+- What does the slope mean?
+-> **The slope means that for additional weekly study hours, predicted course grade increases by 0.15887 points, on average.**
+- What is the \(R^2\)?
+-> **The \(R^2\) is 0.08083**
+- What is the adjusted \(R^2\)?
+-> **The adjusted \(R^2\) is 0.07976**
+
+# Step 6 — Build the Multiple Regression Model
+
+```{r, eval=FALSE}
+multiple_model <- lm(
+  course_grade ~ study_hours_weekly +
+    attendance_rate +
+    prior_gpa +
+    assignment_completion_rate +
+    advisor_meetings,
+  data = student_data
+)
+
+summary(multiple_model)
+```
+
+Answer briefly:
+
+- Which predictors have positive coefficients?
+-> **All predictors have positive coefficients.**
+- Which predictors appear statistically significant?
+-> **"attendance_rate" and "assignment_completion_rate" appear statistically significant (p < 0.05).**
+- How should the study-hours coefficient be interpreted differently now that other predictors are included?
+-> **Holding attendance, prior GPA, assignment completion, and advisor meetings constant, each additional weekly study hour is associated with predicted course grade increases by 0.015816 points, on average.**
+
+# Step 7 — Interpret Coefficients
+
+Use this frame for each major predictor:
+
+> Holding the other predictors constant, a one-unit increase in ___ is associated with an estimated ___ change in predicted course grade, on average.
+
+-> **Holding the other predictors constant, each additional weekly study hour is associated with a 0.015816-point increase in predicted course grade, on average.**
+
+-> **Holding the other predictors constant, each one percentage-point increase in attendance is associated with a 0.027428-point increase in predicted course grade, on average.**
+
+-> **Holding the other predictors constant, each one-point increase in prior GPA is associated with a 0.281531-point increase in predicted course grade, on average.**
+
+-> **Holding the other predictors constant, each one percentage-point increase in assignment completion is associated with a 0.069825-point increase in predicted course grade, on average.**
+
+-> **Holding the other predictors constant, each additional advisor meeting is associated with a 0.010475-point increase in predicted course grade, on average.**
+
+Interpret:
+
+1. `study_hours_weekly`
+2. `attendance_rate`
+3. `prior_gpa`
+4. `assignment_completion_rate`
+5. `advisor_meetings`
+
+# Step 8 — Compare Simple and Multiple Models
+
+Use `broom::glance()`.
+
+```{r, eval=FALSE}
+model_comparison <- bind_rows(
+  glance(simple_model) |>
+    mutate(model = "Simple model"),
+  glance(multiple_model) |>
+    mutate(model = "Multiple model")
+)
+
+model_comparison |>
+  select(
+    model,
+    r.squared,
+    adj.r.squared,
+    sigma,
+    statistic,
+    p.value
+  )
+```
+
+Answer briefly:
+
+- Which model has higher \(R^2\)?
+-> **Multiple model has higher \(R^2\).**
+- Which model has higher adjusted \(R^2\)?
+-> **Multiple model has higher adjusted \(R^2\).**
+- Did the multiple model improve explanatory power enough to justify the additional predictors?
+-> **Yes, the multiple model improved explanatory power enough to justify the additional predictors because both \(R^2\) and adjusted \(R^2\) increased.**
+- What happened to residual standard error?
+-> **The residual standard error decreased from 2.162608 to 2.056802**
+
+# Step 9 — Save the Model Comparison Output
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+
+write_csv(
+  model_comparison,
+  "output/adjusted_r2_comparison.csv"
+)
+```
+
+# Step 10 — Save the Multiple Regression Coefficient Table
+
+```{r, eval=FALSE}
+multiple_regression_summary <- tidy(multiple_model)
+
+write_csv(
+  multiple_regression_summary,
+  "output/multiple_regression_summary.csv"
+)
+```
+
+# Step 11 — Check Predictor Correlations
+
+```{r, eval=FALSE}
+student_data |>
+  select(
+    study_hours_weekly,
+    attendance_rate,
+    prior_gpa,
+    assignment_completion_rate,
+    advisor_meetings
+  ) |>
+  cor(use = "complete.obs")
+```
+
+Answer briefly:
+
+- Are any predictors strongly correlated?
+-> **"study_hours_weekly" and "assignment_completion_rate" is strongly correlated (r = 0.6026535)**
+- Could multicollinearity be a concern?
+-> **Yes, multicollinearity could be a concern because predictors are highly related to each other, but there is not clear evidence of severe multicollinearity.**
+- Why can highly related predictors make coefficient interpretation harder?
+-> **Highly related predictors make coefficients unstable and standard errors larger, making individual predictors harder to interpret.**
+
+# Step 12 — Optional VIF Check
+
+```{r, eval=FALSE}
+vif(multiple_model)
+```
+
+Answer briefly:
+
+- Are VIF values close to 1, moderate, or high?
+-> **Yes, VIF values are around 1.**
+- Do any predictors appear redundant?
+-> **No, there is no predictors that appear redundant because all VIF values are low.**
+- How would high VIF affect interpretation?
+-> **High VIF values make coefficients unstable and standard errors larger, making individual predictors harder to interpret.**
+
+# Step 13 — Residuals vs Fitted Plot
+
+```{r, eval=FALSE}
+augmented_model <- augment(multiple_model)
+
+ggplot(augmented_model,
+       aes(x = .fitted,
+           y = .resid)) +
+  geom_point() +
+  geom_hline(yintercept = 0) +
+  labs(
+    title = "Residuals vs Fitted Values",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+```
+
+Answer briefly:
+
+- Are residuals scattered around zero?
+-> **No, not all residuals are scattered around zero because some points are far below zero.**
+- Is there a strong curve?
+-> **No, there is no clear curved pattern.**
+- Is there a funnel shape?
+-> **No, there is no clear funnel pattern.**
+- What would those patterns suggest?
+-> **Those patterns would suggest some regression assumptions may need further checking because residuals show an uneven spread.**
+
+# Step 14 — QQ Plot of Residuals
+
+```{r, eval=FALSE}
+ggplot(augmented_model,
+       aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line() +
+  labs(
+    title = "QQ Plot of Residuals",
+    x = "Theoretical Quantiles",
+    y = "Sample Residuals"
+  )
+```
+
+Answer briefly:
+
+- Do the points roughly follow the line?
+-> **No, many points in the left tail do not follow the line.**
+- Are there extreme deviations?
+-> **Yes, there are extreme deviations.**
+- What does this suggest about residual normality?
+-> **This suggests residuals do not appear to be normally distributed because normality of residuals assumption may be violated.**
+
+# Step 15 — Generate Predictions
+
+```{r, eval=FALSE}
+new_students <- tibble(
+  study_hours_weekly = c(4, 8, 12, 16),
+  attendance_rate = c(65, 75, 85, 92),
+  prior_gpa = c(2.4, 2.8, 3.2, 3.6),
+  assignment_completion_rate = c(65, 75, 85, 95),
+  advisor_meetings = c(1, 2, 3, 4)
+)
+
+prediction_output <- new_students |>
+  mutate(
+    predicted_course_grade = predict(
+      multiple_model,
+      newdata = new_students
+    )
+  )
+
+prediction_output
+```
+
+# Step 16 — Save Prediction Output
+
+```{r, eval=FALSE}
+write_csv(
+  prediction_output,
+  "output/prediction_output.csv"
+)
+```
+
+Answer briefly:
+
+- Which student profile has the highest predicted course grade?
+-> **Student 4 has the highest predicted course grade (101.31482)**
+- Which predictors contribute to that prediction?
+-> **Higher weekly study hours, attendance rate, prior GPA, assignment completion rate, and advisor meetings all contribute to that prediction.**
+- Why are predictions estimates rather than guarantees?
+-> **Predictions are estimates because regression show associations and actual course grades may differ from predicted course grades.**
+
+# Step 17 — Final Model Comparison Paragraph
+
+Use this frame:
+
+> I first fit a simple regression model predicting course grade from weekly study hours. I then fit a multiple regression model adding attendance rate, prior GPA, assignment completion rate, and advisor meetings. The multiple model had an adjusted \(R^2\) of 0.16760469 compared with 0.07976177	 for the simple model. This suggests that the multiple model improved explanatory power enough to justify the additional predictors. In the multiple model, the coefficient for weekly study hours means that each additional weekly study hour is associated with a 0.015816-point increase in predicted course grade, on average, holding other predictors constant. The diagnostic plots suggest that residuals are not normally distributed and show an uneven spread. Overall, I would prefer the multiple model because both \(R^2\) and adjusted \(R^2\) increased and residual standard error decreased.
+
+# Step 18 — Final Project Dataset/Topic Selection
+
+Write one paragraph identifying your possible final project topic.
+
+Your paragraph should include:
+
+- topic area
+- possible dataset
+- outcome variable
+- at least three possible predictors
+- why the topic matters
+- whether the variables are numeric, categorical, or both
+
+Use this frame:
+
+> For my final project, I am considering a dataset about Business. My possible outcome variable is future sales. Possible predictors include product price, advertising spending, and number of customers. This topic matters because understanding factors which are numeric variables related to sales can help business make better decisions and improve their performance. I think regression may be useful because it can help predict future sales based on these factors.
+
+# Deliverables
+
+Submit:
+
+1. Completed `.Rmd` file
+2. Rendered PDF or HTML report
+3. `multiple_regression_summary.csv`
+4. `adjusted_r2_comparison.csv`
+5. `prediction_output.csv`
+6. Final project dataset/topic paragraph
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 30 | Code imports data, fits models, creates diagnostics, predictions, and outputs |
+| Model comparison | 20 | Simple and multiple models are compared using \(R^2\), adjusted \(R^2\), and interpretation |
+| Coefficient interpretation | 20 | Coefficients are interpreted with "holding other variables constant" language |
+| Diagnostics and assumptions | 15 | Residual and QQ plots are created and interpreted |
+| Prediction | 5 | Predictions are generated and explained |
+| Final project preparation | 5 | Topic, dataset, outcome, and predictors are identified |
+| Reproducibility and formatting | 5 | File paths are clear and report is organized |
+
+# Common Mistakes to Avoid
+
+- Do not forget to compare simple and multiple models.
+- Do not interpret multiple regression coefficients like simple regression slopes.
+- Do not forget "holding other variables constant."
+- Do not compare coefficient sizes without considering units.
+- Do not use \(R^2\) alone when comparing models with different numbers of predictors.
+- Do not ignore adjusted \(R^2\).
+- Do not ignore residual diagnostics.
+- Do not treat predictions as guarantees.
+- Do not make causal claims without an appropriate study design.
+- Do not skip the final project topic paragraph.
+
+# Final Reminder
+
+A professional analyst does not simply choose the model with the most predictors.
+
+A professional analyst asks:
+
+```text
+Does the model explain more variation?
+Does adjusted R-squared improve?
+Are the coefficients interpretable?
+Do the assumptions look reasonable?
+Does the model help answer the real question?
+```

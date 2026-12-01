@@ -1,0 +1,213 @@
+---
+title: "Lab 1 — R Setup, Importing Data, and First Inspection"
+author: "Minh Thy Phu"
+date: "20-Sep"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE
+)
+```
+
+# Lab 1 Purpose
+
+In this lab, I import two datasets, inspect their structure, summarize the basic differences, and explain which dataset is more ready for analysis.
+
+# 1. Load Packages
+
+```{r}
+library(tidyverse)
+library(readxl)
+library(janitor)
+library(skimr)
+```
+
+# 2. Import the Datasets
+
+```{r}
+dataset_a <- read_csv("data/dataset_A_cleaner.csv")
+dataset_b <- read_excel("data/dataset_B_messier.xlsx", sheet = "Raw Data")
+```
+
+# 3. Inspect Dataset A
+
+## Dataset A Dimensions
+
+```{r}
+dim(dataset_a)
+nrow(dataset_a)
+ncol(dataset_a)
+```
+
+## Dataset A Variable Names
+
+```{r}
+names(dataset_a)
+```
+
+## Dataset A First Rows
+
+```{r}
+head(dataset_a)
+```
+
+## Dataset A Structure with glimpse()
+
+```{r}
+glimpse(dataset_a)
+```
+
+## Dataset A Summary
+
+```{r}
+summary(dataset_a)
+```
+
+## Dataset A Structure with str()
+
+```{r}
+str(dataset_a)
+```
+
+## Dataset A Notes
+
+Write 3–5 sentences describing Dataset A.
+
+Include:
+
+- number of rows
+- number of columns
+- variable name style
+- important data types
+- whether the dataset seems analysis-ready
+
+**There are 18 rows and 10 columns in Dataset A. The variable names are student_id, student_name, enrollment_date, program, credits_completed, gpa, online_student, advisor, last_login_days, completed_orientation. Data A contains 4 numeric variables (student_id, credits_completed, gpd, last_login_days), 3 character variables (student_name, program, advisor), 2 logical variables (online_student, completed_orientation), and 1 date variable (enrollment_date). Data A does appear mostly ready for analysis because it has not any errors, missing values, and inconsistences.**
+
+# 4. Inspect Dataset B
+
+## Dataset B Dimensions
+
+```{r}
+dim(dataset_b)
+nrow(dataset_b)
+ncol(dataset_b)
+```
+
+## Dataset B Variable Names
+
+```{r}
+names(dataset_b)
+```
+
+## Dataset B First Rows
+
+```{r}
+head(dataset_b)
+```
+
+## Dataset B Structure with glimpse()
+
+```{r}
+glimpse(dataset_b)
+```
+
+## Dataset B Summary
+
+```{r}
+summary(dataset_b)
+```
+
+## Dataset B Structure with str()
+
+```{r}
+str(dataset_b)
+```
+
+## Dataset B Notes
+
+Write 3–5 sentences describing Dataset B.
+
+Include:
+
+- number of rows
+- number of columns
+- variable name style
+- important data types
+- any messy values or inconsistencies
+- whether the dataset seems analysis-ready
+
+**There are 18 rows and 10 columns in Dataset B. The variable names are Student ID, Student Name, Enroll Date, Program Area, Credits Completed, GPA Score, Online?, Advisor Name, Last Login (Days), Orientation Complete. Data B contains 10 character variables. There are 7 incorrect data type values (Student ID, Enroll Date, Credits Completed, GPA Score, Online?, Last Login (Days), Orientation Complete) and 6 inconsistent category labels and variable names (Enroll Date, Program Area, Credits Completed, Online?, Last Login (Days), Orientation Complete), and 5 missing values (Enroll Date, Credits Completed, GPA Score (type "N/A"), Online?, Advisor Name, Last Login (Days)). Data B does not appear ready for analysis because it has errors, missing values, incorrect data types, inconsistent column names and category labels, making your analytical decisions worse.**
+
+# 5. Missing Value Check
+
+```{r}
+colSums(is.na(dataset_a))
+colSums(is.na(dataset_b))
+```
+
+# 6. Summary Comparison Table
+
+```{r}
+summary_table <- tibble(
+  comparison_item = c(
+    "Rows",
+    "Columns",
+    "Column name style",
+    "Data type readiness",
+    "Missing values or blanks",
+    "Main readiness issue",
+    "Overall readiness"
+  ),
+  dataset_a = c(
+    nrow(dataset_a),
+    ncol(dataset_a),
+    "Consistent",
+    "Yes (All columns have appropriate data types (character, numeric, and date)",
+    "No missing values",
+    "Not having any issues",
+    "Can be ready for analyzing"
+  ),
+  dataset_b = c(
+    nrow(dataset_b),
+    ncol(dataset_b),
+    "Inconsistent (Space, Question Mark, Parenthesis)",
+    "No (Several columns have mixed formats and all columns are stored as character)",
+    "5 missing values and 1 value that is typed (N/A)",
+    "Missing values, inconsistent column names and values, incorrect data type",
+    "Not ready for analyzing"
+  )
+)
+
+summary_table
+```
+
+# 7. Readiness Comparison Paragraph
+
+Write one paragraph explaining which dataset is more analysis-ready and why.
+
+Your paragraph should include:
+
+- a clear claim
+- evidence from `glimpse()`, `summary()`, or `str()`
+- at least two issues in the less-ready dataset
+- at least one cleaning step that would be needed later
+
+**Dataset A is more analysis-ready than Dataset B because it does not have any substantial flaws and errors. This inspection output showed that Dataset A has cleaner and more consistent data, such as no missing values, consistent column names and variable names, and appropriate data types. In contrast, Dataset B has issues, such as missing values, incorrect data type, and inconsistent column names and variable names because of different signs and mixed formats. Before analysis, I would need to import, inspect, summarize, and clean data clearly and accurately. Therefore, I would begin analysis with Dataset A while documenting cleaning needs for Dataset B.**
+
+# 8. Conclusion
+
+Write 2–3 sentences summarizing what you learned about importing and inspecting data.
+
+**Before studying this lecture, I just knew how to import and clean data, but 
+I have been able to thoroughly expand my knowledge about the variety of functions to inspect and summarize data for now. Since then, I also gain a better understanding of the errors and see specific examples. Importing and inspecting data carefully before analysis is an important step to make sure our data is reliable and ready to analyze.**
+

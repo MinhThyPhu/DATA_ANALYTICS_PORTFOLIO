@@ -1,0 +1,420 @@
+---
+title: "Lab 5 — Grouped Analysis and Aggregation"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Student: Minh Thy Phu"
+date: "Course Week: 19-Oct"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 5 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 5 Overview
+
+In this lab, you will compare student outcomes across meaningful groups. You will use `group_by()` and `summarise()` to create grouped summary tables, use `count()` to inspect group size, and create grouped visualizations using `ggplot2`.
+
+This lab continues the workflow from Lab 4:
+
+```text
+Import → Inspect → Clean → Wrangle → Explore → Group → Model → Evaluate → Communicate
+```
+
+Lab 4 focused on overall descriptive statistics and visualization. Lab 5 focuses on comparing subgroups.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- inspect grouping variables
+- calculate group counts
+- use `group_by()` and `summarise()`
+- calculate grouped means, medians, and standard deviations
+- group by one variable
+- group by two variables
+- sort grouped summaries
+- filter small groups
+- create grouped bar charts using `geom_col()`
+- create grouped boxplots using `geom_boxplot()`
+- save grouped summary output
+- write cautious interpretations of subgroup differences
+
+# Files Provided
+
+You will receive one dataset:
+
+1. `student_records_week6.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab5/
+  Lab5_YourName.Rmd
+  data/
+    student_records_week6.csv
+  output/
+```
+
+Place the CSV file inside the `data/` folder.
+
+# Required R Concepts
+
+You must use the following functions or concepts:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `count()`
+- `group_by()`
+- `summarise()`
+- `n()`
+- `mean()`
+- `median()`
+- `sd()`
+- `arrange()`
+- `filter()`
+- `.groups = "drop"` or `ungroup()`
+- `ggplot()`
+- `geom_col()`
+- `geom_boxplot()`
+- `write_csv()`
+
+# Step 1 — Load Packages
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+```
+
+# Step 2 — Import the Dataset
+
+Before running this lab, organize your files using this structure:
+
+```text
+Lab5/
+├── Lab5_Student_Template.Rmd
+├── data/
+│   └── student_records_week6.csv
+└── output/
+```
+
+Import the dataset:
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week6.csv")
+```
+
+Inspect the imported dataset:
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 180 rows in the dataset.**
+- Which variables can be used for grouping?
+-> **"program", "campus_region", "online_student", "academic_standing", "progress_level", "engagement_flag", and "record_status" can be used for grouping.**
+- Which numeric variables can be summarized by group?
+-> **"gpa", "credits_completed", "study_hours_weekly", "attendance_rate", "last_login_days", "engagement_score", and "satisfaction_score" can be summarized by group.**
+- Which grouping variable do you think may reveal useful differences?
+-> **"program" and "campus_region" are grouping variables that I think they may reveal useful differences.**
+
+# Step 3 — Inspect Group Sizes
+
+```{r, eval=FALSE}
+student_data |>
+  count(program, sort = TRUE)
+
+student_data |>
+  count(campus_region, sort = TRUE)
+
+student_data |>
+  count(online_student, sort = TRUE)
+```
+
+Write 2–3 sentences explaining whether the groups appear balanced or unbalanced.
+-> **"program" appears fairly balanced because the number of students for each program is close to each other (65, 63, 52). In contrast, "campus_region" appears unbalance because it has four campus regions, but three have close student numbers (44, 34, 31), except for one where the figure is significantly higher than in the others (71). "online_student" also appear unbalanced because there are 149 non-online students and only 31 online students, which is a large difference. **
+
+# Step 4 — Create a Program-Level Summary
+
+```{r, eval=FALSE}
+program_summary <- student_data |>
+  group_by(program) |>
+  summarise(
+    students = n(),
+    mean_gpa = mean(gpa, na.rm = TRUE),
+    median_gpa = median(gpa, na.rm = TRUE),
+    sd_gpa = sd(gpa, na.rm = TRUE),
+    mean_engagement = mean(engagement_score, na.rm = TRUE),
+    mean_attendance = mean(attendance_rate, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(mean_gpa))
+
+program_summary
+```
+
+Answer briefly:
+
+- Which program has the highest mean GPA?
+-> **Data Science has the highest mean GPA with ~3.87**
+- Which program has the highest mean engagement score?
+-> **Data Science has the highest mean engagement score with ~89.65**
+- Are the differences large enough to be interesting?
+-> **The differences are relatively small, but one of them is still worth exploring such as the differences in the engagement scores between programs.**
+- Why should you consider the number of students in each program?
+-> **I should consider the number of students in each program because small groups or a group with only a few observations may produce an unstable average.**
+
+# Step 5 — Create a Campus-Region Summary
+
+```{r, eval=FALSE}
+region_summary <- student_data |>
+  group_by(campus_region) |>
+  summarise(
+    students = n(),
+    mean_gpa = mean(gpa, na.rm = TRUE),
+    median_gpa = median(gpa, na.rm = TRUE),
+    mean_attendance = mean(attendance_rate, na.rm = TRUE),
+    mean_last_login = mean(last_login_days, na.rm = TRUE),
+    mean_engagement = mean(engagement_score, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(mean_attendance))
+
+region_summary
+```
+
+Answer briefly:
+
+- Which region has the highest mean attendance?
+-> **Blackwood has the highest mean attendance with ~85.98**
+- Which region has the lowest average days since login?
+-> **Camden has the lowest average days since login with ~9.48**
+- Do GPA and engagement appear to move in the same direction across regions?
+-> **No, GPA and engagement appear to move in the same direction across regions, but not always because the highest average GPA is Blackwood, but Blackwood is not the highest average of engagement score; Cherry Hill is the highest average engagement score.**
+
+# Step 6 — Compare Online and Non-Online Students
+
+```{r, eval=FALSE}
+online_summary <- student_data |>
+  group_by(online_student) |>
+  summarise(
+    students = n(),
+    mean_gpa = mean(gpa, na.rm = TRUE),
+    median_gpa = median(gpa, na.rm = TRUE),
+    mean_engagement = mean(engagement_score, na.rm = TRUE),
+    mean_last_login = mean(last_login_days, na.rm = TRUE),
+    mean_study_hours = mean(study_hours_weekly, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+online_summary
+```
+
+Answer briefly:
+
+- Do online and non-online students appear different on GPA?
+-> **Yes, online (~3.67) and non-online (~3.80) students appear different on GPA about 0.13**
+- Do they appear different on login recency?
+-> **Yes, online (~13.03 days) and non-online (~11.21 days) students appear different on login recency about 1.82 days**
+- What other factors might explain the difference?
+-> **Other factors, such as engagement scores and study hours, might explain the difference. We need to investigate other factors and their relationships in the further analysis.**
+
+# Step 7 — Group by Two Variables
+
+```{r, eval=FALSE}
+program_region_summary <- student_data |>
+  group_by(program, campus_region) |>
+  summarise(
+    students = n(),
+    mean_gpa = mean(gpa, na.rm = TRUE),
+    mean_engagement = mean(engagement_score, na.rm = TRUE),
+    mean_attendance = mean(attendance_rate, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(mean_gpa))
+
+program_region_summary
+```
+
+Answer briefly:
+
+- Which program-region combination has the highest mean GPA?
+-> **Data Science-Cherry Hill has the highest mean GPA with ~3.94**
+- Which combinations have small group sizes?
+-> **Computer Science-Cherry Hill (8 students) and Business Analytics-Online (7 students) have small group sizes because they are fewer than 10 students.**
+- Why should small groups be interpreted carefully?
+-> **Small group sizes can make unstable averages, so they should be interpreted carefully.**
+
+# Step 8 — Filter to Groups with Enough Observations
+
+```{r, eval=FALSE}
+program_region_reliable <- program_region_summary |>
+  filter(students >= 10)
+
+program_region_reliable
+```
+
+Answer briefly:
+
+- Which rows were removed?
+-> **Computer Science-Cherry Hill (8 students) and Business Analytics-Online (7 students) were removed.**
+- Did the highest-ranked group change after filtering?
+-> **No, the highest-ranked group did not change after filtering.**
+- Why might this filtered table be more reliable?
+-> **This filtered table might be more reliable because it removes small group sizes that make this table unstable, leaving only larger group sizes with more stable averages.**
+
+# Step 9 — Create a Grouped Bar Chart
+
+```{r, eval=FALSE}
+ggplot(program_summary,
+       aes(x = program,
+           y = mean_gpa)) +
+  geom_col() +
+  labs(
+    title = "Mean GPA by Program",
+    x = "Program",
+    y = "Mean GPA"
+  )
+```
+
+Answer briefly:
+
+- Which program appears highest?
+-> **Data Science appears the highest average GPA.**
+- Is the visual difference large or small?
+-> **The visual difference is small because the average GPA values of three programs are close to each other.**
+- Why is `geom_col()` used here instead of `geom_bar()`?
+-> **`geom_col()` is used here instead of `geom_bar()` because the average GPA values have already been calculated, while `geom_bar()` counts rows from raw data.**
+
+# Step 10 — Create a Grouped Boxplot
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = program,
+           y = gpa)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribution of GPA by Program",
+    x = "Program",
+    y = "GPA"
+  )
+```
+
+Answer briefly:
+
+- Which program appears to have the highest median GPA?
+-> **Data Science appears to have the highest median GPA with 4.00**
+- Which program appears to have the widest spread?
+-> **Business Analytics appears to have the widest spread because is has the highest interquartile range.**
+- Do the distributions overlap?
+-> **Yes, the distributions overlap across three programs.**
+
+# Step 11 — Create a Second Grouped Chart
+
+Choose one of the following:
+
+Option A: Mean engagement by campus region
+
+```{r, eval=FALSE}
+ggplot(region_summary,
+       aes(x = campus_region,
+           y = mean_engagement)) +
+  geom_col() +
+  labs(
+    title = "Mean Engagement by Campus Region",
+    x = "Campus Region",
+    y = "Mean Engagement Score"
+  )
+```
+
+Option B: Mean attendance by campus region
+
+```{r, eval=FALSE}
+ggplot(region_summary,
+       aes(x = campus_region,
+           y = mean_attendance)) +
+  geom_col() +
+  labs(
+    title = "Mean Attendance by Campus Region",
+    x = "Campus Region",
+    y = "Mean Attendance Rate"
+  )
+```
+
+Explain why you chose this chart.
+-> **I chose Option B: Mean attendance by campus region because it clearly shows the difference between the average attendance rates (Blackwood is the highest average attendance rate, while Online is the lowest average attendance rate). This helps us better understand attendance patterns across campus regions.**
+
+# Step 12 — Save the Main Grouped Summary
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+
+write_csv(
+  program_summary,
+  "output/grouped_summary_output.csv"
+)
+```
+
+# Step 13 — Interpretation Memo
+
+Write one paragraph interpreting your grouped analysis.
+
+Your paragraph should include:
+
+- which grouping variable revealed the most useful difference
+- which group had the highest or lowest outcome
+- whether group sizes affected your confidence
+- one caution about overclaiming
+- one question you would investigate next
+
+-> **"campus_region" revealed the most useful difference because the average attendance rates clearly differ across campus regions. Blackwood has the highest average attendance rate (~85.98), while Online has the lowest average attendance rate (~75.87). Group sizes affected my confidence because smaller group sizes may produce unstable averages which may make the group averages less stable, so I filtered out 2 groups that are fewer than 10 students from the program_region_summary. One caution about overclaiming is that I cannot conclude campus region causes the differences between the average attendance rates based on this analysis alone because other factors may also affect the average attendance rates. One question I would investigate next is "Are the differences between the average attendance rates across campus regions larger than we would expect from normal random variation?".**
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+3. Your saved CSV file: `grouped_summary_output.csv`
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 40 | Code imports data, groups correctly, summarizes variables, and saves output |
+| Grouped summaries | 20 | Summary tables include group size and meaningful statistics |
+| Visualization quality | 15 | Grouped charts are appropriate, readable, and labeled |
+| Interpretation | 15 | Memo explains differences, group size, and limitations |
+| Reproducibility and formatting | 5 | File paths are clear; report is organized and knits |
+| Submission completeness | 5 | Required files and outputs are included |
+
+# Common Mistakes to Avoid
+
+- Do not compare group means without checking group size.
+- Do not use `geom_bar()` when the y-value has already been summarized.
+- Do not create grouped tables without interpretation.
+- Do not overclaim that group membership causes the difference.
+- Do not ignore small groups.
+- Do not forget `.groups = "drop"` or `ungroup()` when appropriate.
+- Do not forget to save the output CSV.
+
+# Final Reminder
+
+The goal of Lab 5 is not only to calculate grouped summaries.
+
+A professional analyst asks:
+
+> Which groups are meaningfully different, how strong is the evidence, and what should we investigate next?

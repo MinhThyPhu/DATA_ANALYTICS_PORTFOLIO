@@ -1,0 +1,505 @@
+---
+title: "Lab 11 — Model Evaluation and Diagnostics"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Minh Thy Phu"
+date: "Course Week: 30-Nov"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 11 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 11 Overview
+
+In this lab, you will compare a simpler model with a more flexible model using diagnostic plots, residual analysis, and model comparison metrics.
+
+This lab follows the Week 12 lecture topic:
+
+```text
+Model evaluation · residual analysis · overfitting vs underfitting · interpretability vs complexity
+```
+
+The goal is not only to fit models. The goal is to decide which model is more useful and explain why.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- inspect a modeling dataset
+- define an outcome and predictor
+- fit a simple linear model
+- fit a more flexible model
+- create residual plots
+- interpret residual patterns
+- identify signs of underfitting
+- explain overfitting risk
+- compare models using adjusted R-squared, RMSE, and residual diagnostics
+- discuss interpretability versus complexity
+- write a professional model recommendation
+- complete a final project EDA checkpoint
+
+# Files Provided
+
+You will receive:
+
+1. `student_records_week12.csv`
+2. `data_dictionary_week12.csv`
+3. `model_comparison_results.csv`
+4. `model_predictions_week12.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab11/
+  Lab11_YourName.Rmd
+  data/
+    student_records_week12.csv
+    data_dictionary_week12.csv
+    model_comparison_results.csv
+    model_predictions_week12.csv
+  output/
+```
+
+# Required R Concepts
+
+You must use:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `ggplot()`
+- `geom_point()`
+- `geom_hline()`
+- `lm()`
+- `summary()`
+- `broom::tidy()`
+- `broom::glance()`
+- `broom::augment()`
+- `mutate()`
+- `bind_rows()`
+- `summarise()`
+- `write_csv()`
+
+# Step 1 — Load Packages
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+library(broom)
+```
+
+# Step 2 — Import the Dataset
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week12.csv")
+data_dictionary <- read_csv("data/data_dictionary_week12.csv")
+```
+
+Inspect the dataset.
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 760 rows.**
+- What is the main outcome variable?
+-> **The main outcome variable is "final_exam_score".**
+- Which variables are possible predictors?
+-> **"study_hours_weekly", "attendance_rate", "assignment_completion_rate", "credits_comp-leted", and "prior_gpa" are possible predictors.**
+- Which variables may be useful for your final project EDA checkpoint?
+-> **"campus_region" and "program" may be useful for the EDA checkpoint.**
+
+# Step 3 — Define the Modeling Question
+
+For this lab, use:
+
+```text
+Outcome:
+final_exam_score
+
+Main predictor:
+study_hours_weekly
+```
+
+Write the modeling question:
+
+> Does a simple or more flexible model better describe the relationship between weekly study hours and final exam score?
+
+# Step 4 — Create an Initial Scatterplot
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = study_hours_weekly,
+           y = final_exam_score)) +
+  geom_point() +
+  labs(
+    title = "Final Exam Score by Weekly Study Hours",
+    x = "Weekly Study Hours",
+    y = "Final Exam Score"
+  )
+```
+
+Answer briefly:
+
+- Does the relationship appear positive?
+-> **Yes, the relationship appears positive.**
+- Does it look perfectly linear?
+-> **No, it does not look perfectly linear.**
+- Do you notice curvature?
+-> **Yes, I notice that the relationship shows curvature.**
+- Why should we inspect this before fitting models?
+-> **It is because it helps identify outliers, show the pattern, understand the relationship of weekly study hours and final exam score, and choose an appropriate model.**
+
+# Step 5 — Fit the Simple Linear Model
+
+```{r, eval=FALSE}
+simple_model <- lm(
+  final_exam_score ~ study_hours_weekly,
+  data = student_data
+)
+
+summary(simple_model)
+```
+
+Answer briefly:
+
+- What does the slope suggest?
+-> **The slope suggests that each additional study hour per week is associated with a 1.15-point increase in final exam score.**
+- Is the model easy to interpret?
+-> **Yes, the model is easy to interpret.**
+- Why might this model be too simple?
+-> **It might be too simple because this model assumes a linear relationship, meanwhile the actual relationship appears to be non-linear. It cannot capture the curvature shown in the scatterplot.**
+
+# Step 6 — Fit a More Flexible Model
+
+Fit a model with a squared term.
+
+```{r, eval=FALSE}
+flexible_model <- lm(
+  final_exam_score ~ study_hours_weekly +
+    I(study_hours_weekly^2),
+  data = student_data
+)
+
+summary(flexible_model)
+```
+
+Answer briefly:
+
+- What does the squared term allow the model to do?
+-> **The squared term allows the fitted relationship to bend rather than remain perfectly straight.**
+- Why might this model fit better than a straight line?
+-> **This model might fit better than a straight line because it shows the actual relationship is curvature. It has higher R-squared and lower residual standard error than the simple linear model.**
+- Why is this model still reasonably interpretable?
+-> **This model is still reasonably interpretable because it just adds one squared term but still can explain how the relationship changes.**
+
+# Step 7 — Optional Very Flexible Model
+
+```{r, eval=FALSE}
+very_flexible_model <- lm(
+  final_exam_score ~ poly(study_hours_weekly, 5),
+  data = student_data
+)
+
+summary(very_flexible_model)
+```
+
+Answer briefly:
+
+- Why might this model fit the current sample closely?
+-> **This model might fit the current sample closely because it has more flexibility. It has higher R-squared and lower standard error.**
+- Why might it be harder to explain?
+-> **It might be harder to explain because it contains a higher-degree polynomial**
+- Why could it overfit?
+-> **It could overfit because a very high-degree polynomial may follow random sample noise and produce unrealistic predictions.**
+
+# Step 8 — Create Augmented Model Tables
+
+```{r, eval=FALSE}
+simple_augmented <- augment(simple_model)
+flexible_augmented <- augment(flexible_model)
+```
+
+The augmented tables contain:
+
+```text
+.fitted
+.resid
+.hat
+.cooksd
+.std.resid
+```
+
+Answer briefly:
+
+- What does `.fitted` represent?
+-> **`.fitted` represents the predicted values of the outcome variable from the model.**
+- What does `.resid` represent?
+-> **`.resid` represents the difference between the actual values and the predicted values.**
+- Why are these useful for diagnostics?
+-> **These are useful for diagnostic because they help identify outliers, detect patterns in residual plot, and show how well the model fits the data.**
+
+# Step 9 — Residual Plot for Simple Model
+
+```{r, eval=FALSE}
+ggplot(simple_augmented,
+       aes(x = .fitted,
+           y = .resid)) +
+  geom_point() +
+  geom_hline(yintercept = 0) +
+  labs(
+    title = "Simple Model Residuals vs Fitted",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+```
+
+Answer briefly:
+
+- Are residuals randomly scattered?
+-> **No, residuals are not randomly scattered.**
+- Is there a curved pattern?
+-> **Yes, there is a curved pattern.**
+- Does this suggest underfitting?
+-> **Yes, this suggests underfitting.**
+- What does the model appear to be missing?
+-> **The model appears to be missing the non-linear relationship because the model is too simple.**
+
+# Step 10 — Residual Plot for Flexible Model
+
+```{r, eval=FALSE}
+ggplot(flexible_augmented,
+       aes(x = .fitted,
+           y = .resid)) +
+  geom_point() +
+  geom_hline(yintercept = 0) +
+  labs(
+    title = "Flexible Model Residuals vs Fitted",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+```
+
+Answer briefly:
+
+- Does the residual pattern improve?
+-> **Yes, the residual pattern improves.**
+- Are residuals more randomly scattered?
+-> **Residuals are more randomly scattered.**
+- Does the model still show any problems?
+-> **Yes, the model still shows some outliers and uneven spread.**
+- Is the added complexity justified?
+-> **Yes, the added complexity is justified because it has higher R-squared and lower standard error, making the residual pattern improve.**
+
+# Step 11 — QQ Plot of Residuals
+
+```{r, eval=FALSE}
+ggplot(flexible_augmented,
+       aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line() +
+  labs(
+    title = "QQ Plot of Flexible Model Residuals",
+    x = "Theoretical Quantiles",
+    y = "Sample Residuals"
+  )
+```
+
+Answer briefly:
+
+- Do the points roughly follow the line?
+-> **Yes, the points roughly follows the line because they deviate at both ends.**
+- Are there tail deviations?
+-> **Yes, there are tail deviations.**
+- What does this suggest about residual normality?
+-> **This suggests that the residuals are not normally distributed, so the normality assumption may be violated.**
+
+# Step 12 — Compare Model Metrics
+
+```{r, eval=FALSE}
+model_comparison <- bind_rows(
+  glance(simple_model) |>
+    mutate(model = "Simple model"),
+  glance(flexible_model) |>
+    mutate(model = "Flexible model")
+)
+
+model_comparison |>
+  select(
+    model,
+    r.squared,
+    adj.r.squared,
+    sigma,
+    AIC,
+    BIC
+  )
+```
+
+Answer briefly:
+
+- Which model has higher adjusted R-squared?
+-> **Flexible model has higher adjusted R-squared.**
+- Which model has lower residual standard error?
+-> **Flexible model has lower residual standard error.**
+- Which model has lower AIC or BIC?
+-> **Flexible model has lower AIC or BIC.**
+- Do the metrics agree with the residual plots?
+-> **Yes, the metrics agree with the residual plots because the flexible model fits the data than the simple model.**
+
+# Step 13 — Add RMSE and MAE
+
+```{r, eval=FALSE}
+model_errors <- bind_rows(
+  simple_augmented |>
+    summarise(
+      model = "Simple model",
+      rmse = sqrt(mean(.resid^2)),
+      mae = mean(abs(.resid))
+    ),
+  flexible_augmented |>
+    summarise(
+      model = "Flexible model",
+      rmse = sqrt(mean(.resid^2)),
+      mae = mean(abs(.resid))
+    )
+)
+
+model_errors
+```
+
+Answer briefly:
+
+- Which model has lower RMSE?
+-> **Flexible model has lower RMSE.**
+- Which model has lower MAE?
+-> **Flexible model has lower MAE.**
+- Are the improvements large enough to matter?
+-> **Yes, the improvements are large enough to matter because the flexible model reduces RMSE and MAE, showing that it fits the observed data better.**
+
+# Step 14 — Save Output Tables
+
+Create the output folder if needed.
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+```
+
+Save the model comparison table.
+
+```{r, eval=FALSE}
+write_csv(
+  model_comparison,
+  "output/model_comparison_output.csv"
+)
+```
+
+Save residual diagnostics.
+
+```{r, eval=FALSE}
+write_csv(
+  flexible_augmented,
+  "output/residual_diagnostics_output.csv"
+)
+```
+
+# Step 15 — Discuss Underfitting
+
+Write 3–4 sentences answering:
+
+- Did the simple model underfit?
+- What evidence supports your answer?
+- Which diagnostic plot was most useful?
+- What did the flexible model improve?
+
+> The simple model underfitted because it could not capture a non-linear relationship of two numeric varibles. The residual plot shows curvature and it had uneven spread. The most useful diagnostic plot was the residual plot because it shows the patterns and identify outliers. The flexible model improved fitting data because it has higher R-squared and lower standard error, helping the residuals more randomly scattered and capturing curvature.
+
+# Step 16 — Discuss Overfitting Risk
+
+Write 3–4 sentences answering:
+
+- Could the flexible model overfit?
+- Why is a quadratic model less risky than a very high-degree polynomial?
+- Why should analysts avoid adding complexity without justification?
+- What additional check would help evaluate generalization?
+
+> The flexible model could overfit. A quadratic model is less risky than a very high-degree polynomial because it helps capture the main trend and fit the data better but is still easy to explain. Analysts should avoid adding complexity without justification because it may capture random noise, be hard to interpret, perform poorly on new observations, and produce unstable predictions. An additional check, such as Train/Test Split or Cross-Validation, would help evaluate generalization.  
+
+# Step 17 — Interpretability vs Complexity
+
+Write 3–4 sentences answering:
+
+- Which model is easier to explain?
+- Which model appears to fit better?
+- Is the added complexity understandable to a stakeholder?
+- Which model would you recommend and why?
+
+> The simple model is easier to explain, but the flexible model appears to fit the observed data better. The added complexity is understandable to a stakeholder because it just adds one squared term, helping the model fit the data and capture the curvature in the data. I would recommend the flexible model because it captures the main trend with higher adjusted R-squared, lower standard error, and lower RMSE or MAE, and it is reasonably easy to interpret.
+
+# Step 18 — Final Recommendation Paragraph
+
+Use this frame:
+
+> I compared a simple linear model with a more flexible quadratic model predicting final exam score from weekly study hours. The simple model was easier to interpret, but the residual plot showed a non-linear relationship and uneven spread. The flexible model improved the residual pattern, making the residuals more randomly scattered and captured the curvature in the data. Based on the diagnostics and model comparison metrics, I recommend the flexible model because it captured the main trend better with higher adjusted R-squared, lower standard error, and lower RMSE or MAE. One limitation is that the flexible model is harder to explain than the simple model.
+
+# Step 19 — Final Project EDA Checkpoint
+
+Write a short EDA checkpoint paragraph for your final project.
+
+Include:
+
+- dataset/topic
+- outcome variable
+- at least three possible predictors
+- one data-quality issue to check
+- one visualization you plan to create
+- one possible model you may use
+- one limitation or concern
+
+Use this frame:
+
+> For my final project, I am using or considering a dataset about Salaries from carData package. My likely outcome variable is "salary". Candidate predictors include "yrs_service", "yrs_since_phd", and "discripline". My early EDA will examine missing values and create a scatterplot to show the relationship between the predictor and the outcome. One model I may use is multiple linear regression. A limitation or concern is two predictors may be highly correlated, leading to multicollinearity.
+
+# Deliverables
+
+Submit:
+
+1. Completed `.Rmd` file
+2. Rendered PDF or HTML report
+3. `model_comparison_output.csv`
+4. `residual_diagnostics_output.csv`
+5. Final recommendation paragraph
+6. Final project EDA checkpoint paragraph
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 30 | Models, diagnostics, plots, and outputs are created correctly |
+| Residual diagnostics | 20 | Residual plots are interpreted clearly |
+| Model comparison | 20 | Models are compared using metrics and diagnostic evidence |
+| Complexity discussion | 15 | Underfitting, overfitting, and interpretability are discussed |
+| Final project EDA checkpoint | 10 | Topic, outcome, predictors, and next steps are identified |
+| Reproducibility and formatting | 5 | Report is organized and file paths are clear |
+
+# Common Mistakes to Avoid
+
+- Do not choose a model based only on R-squared.
+- Do not ignore residual plots.
+- Do not say a flexible model is better just because it is more complex.
+- Do not automatically delete outliers.
+- Do not skip practical interpretation.
+- Do not forget the final project EDA checkpoint.

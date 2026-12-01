@@ -1,0 +1,586 @@
+---
+title: "Lab 6 — Correlation Analysis"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Student: Minh Thy Phu"
+date: "Course Week: 26-Oct"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 6 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 6 Overview
+
+In this lab, you will investigate relationships among numeric variables using scatterplots, correlation coefficients, and a correlation matrix.
+
+This lab follows the Week 7 lecture topic:
+
+```text
+Correlation analysis · relationship strength · visualizing associations · choosing candidate predictors
+```
+
+The goal is not only to calculate correlations.
+
+The goal is to decide which numeric variables appear related, which relationships are strongest, and which variables may be useful candidate predictors in later modeling.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- identify numeric variables appropriate for correlation
+- create scatterplots for numeric variable pairs
+- describe relationship direction and strength
+- calculate Pearson correlations using `cor()`
+- handle missing values using `use = "complete.obs"`
+- build a correlation matrix
+- visualize a correlation matrix
+- convert a correlation matrix into a longer summary table
+- identify strongest positive and negative relationships
+- explain why correlation does not prove causation
+- discuss whether variables may be useful candidate predictors
+- save a correlation summary CSV file
+
+# Files Provided
+
+You will receive:
+
+1. `student_records_week7.csv`
+2. `data_dictionary_week7.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab6/
+  Lab6_YourName.Rmd
+  data/
+    student_records_week7.csv
+    data_dictionary_week7.csv
+  output/
+```
+
+Place both CSV files inside the `data/` folder.
+
+# Required R Concepts
+
+You must use:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `select()`
+- `cor()`
+- `ggplot()`
+- `geom_point()`
+- `geom_smooth()`
+- `labs()`
+- `as.data.frame()`
+- `as.table()`
+- `rename()`
+- `mutate()`
+- `filter()`
+- `arrange()`
+- `abs()`
+- `write_csv()`
+
+You may also use:
+
+- `corrplot()`
+- `ggcorrplot()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+Use this setup code near the top of your file:
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+library(corrplot)
+```
+
+If `corrplot` is not installed, install it once using:
+
+```{r, eval=FALSE}
+install.packages("corrplot")
+```
+
+After installing it once, you can comment out the installation line.
+
+# Step 2 — Import the Dataset
+
+Import the student dataset and data dictionary.
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week7.csv")
+data_dictionary <- read_csv("data/data_dictionary_week7.csv")
+```
+
+Inspect the imported dataset.
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 260 rows.**
+- How many columns are in the dataset?
+-> **There are 21 columns.**
+- Which variables are numeric?
+-> **"gpa", "final_exam_score", "assignment_average", "attendance_rate", "study_hours_weekly", "engagement_score", "last_login_days", "discussion_posts", "practice_quiz_average", "missed_assignments", "sleep_hours", "work_hours_weekly", "stress_score", and "satisfaction_score" are numeric.**
+- Which variables are categorical?
+-> **"program", "campus_region", "online_student", year_level", "academic_risk_flag", and "record_status" are categorical.**
+- Which variables should not be used in a Pearson correlation matrix?
+-> **Categorical variables and logical variables should not be used in a Pearson correlation matrix.**
+
+# Step 3 — Review the Data Dictionary
+
+View the data dictionary.
+
+```{r, eval=FALSE}
+data_dictionary
+View(data_dictionary)
+```
+
+Answer briefly:
+
+- Which variables are academic outcomes?
+->**"gpa", "final_exam_score", and "assignment_average" are academic outcomes.**
+- Which variables are behavioral predictor candidates?
+-> **"assignment_average", "attendance_rate", "study_hours_weekly", "engagement_score", "last_login_days", "discussion_posts", "practice_quiz_average", "missed_assignments", "sleep_hours", "work_hours_weekly", and "stress_score" are behavioral predictor candidates.**
+- Which variables are context variables?
+-> **"satisfaction_score" is a context variable.**
+- Which variable would you choose as the main outcome for predictor screening?
+-> **I choose "gpa" as the main outcome for predictor screening.**
+
+# Step 4 — Select Numeric Variables
+
+Create a numeric-only dataset for correlation analysis.
+
+```{r, eval=FALSE}
+student_numeric <- student_data |>
+  select(
+    gpa,
+    final_exam_score,
+    assignment_average,
+    attendance_rate,
+    study_hours_weekly,
+    engagement_score,
+    last_login_days,
+    discussion_posts,
+    practice_quiz_average,
+    missed_assignments,
+    sleep_hours,
+    work_hours_weekly,
+    stress_score,
+    satisfaction_score
+  )
+```
+
+Answer briefly:
+
+- Why should `program` not be included in this Pearson correlation matrix?
+-> **It is because "program" is a categorical variable, so it is not a numerical variable to correlate.**
+- Why should `student_id` not be included?
+-> **It is because "student_id" is an identifier, so it does not provide meaningful information for correlation analysis.**
+- Which numeric variables do you expect to be positively related to GPA?
+-> **"final_exam_score", "assignment_average", "attendance_rate", "study_hours_weekly", "engagement_score", "discussion_posts", "practice_quiz_average", and "sleep_hours" are expected to be positively related to GPA.**
+- Which numeric variables do you expect to be negatively related to GPA?
+-> **"last_login_days", "missed_assignments", "work_hours_weekly", and "stress_score" are expected to be negatively related to GPA.**
+
+# Step 5 — Scatterplot: Study Hours and Final Exam Score
+
+Create a scatterplot.
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = study_hours_weekly,
+           y = final_exam_score)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Study Hours and Final Exam Score",
+    x = "Weekly Study Hours",
+    y = "Final Exam Score"
+  )
+```
+
+Answer briefly:
+
+- Does the relationship appear positive, negative, or unclear?
+-> **The relationship appears positive.**
+- Does the pattern appear weak, moderate, or strong?
+-> **The pattern appears weak.**
+- Are there possible outliers?
+-> **There are possible outliers because a few outliers has high weekly study hours with low final exam scores.**
+
+# Step 6 — Calculate Study Hours / Final Exam Correlation
+
+```{r, eval=FALSE}
+cor(
+  student_data$study_hours_weekly,
+  student_data$final_exam_score,
+  use = "complete.obs"
+)
+```
+
+Write a 2–3 sentence interpretation.
+-> **Because r = ~ 0.08, the correlation of study hours and final exam is very weak. The relationship of them appears positive but it is very weak, meaning that students who spend more time studying tend to have higher final exam scores. However, it does not prove that studying more hours caused higher final exam scores.**
+
+Include:
+
+- direction
+- strength
+- plain-language meaning
+- caution about causation
+
+# Step 7 — Scatterplot: Missed Assignments and GPA
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = missed_assignments,
+           y = gpa)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Missed Assignments and GPA",
+    x = "Missed Assignments",
+    y = "GPA"
+  )
+```
+
+Calculate the correlation.
+
+```{r, eval=FALSE}
+cor(
+  student_data$missed_assignments,
+  student_data$gpa,
+  use = "complete.obs"
+)
+```
+
+Answer briefly:
+
+- Is the relationship positive or negative?
+-> **The relationship is weakly negative (r = ~ -0.6).**
+- Why does the sign make sense?
+-> **It makes sense because students who miss assignments a lot will have lower GPAs due to lower scores.**
+- Could missed assignments be a useful warning signal?
+-> **Missed assignments could be a useful warning signal because students who miss more assignments tend to have lower GPAs.**
+
+# Step 8 — Scatterplot: Engagement and GPA
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = engagement_score,
+           y = gpa)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Engagement Score and GPA",
+    x = "Engagement Score",
+    y = "GPA"
+  )
+```
+
+Calculate the correlation.
+
+```{r, eval=FALSE}
+cor(
+  student_data$engagement_score,
+  student_data$gpa,
+  use = "complete.obs"
+)
+```
+
+Answer briefly:
+
+- Does engagement appear related to GPA?
+-> **Engagement appears weak related to GPA (r = ~ 0.35).**
+- Is the relationship perfect?
+-> **The relationship is not perfect because it has the variation between points and the scatter is wide.**
+- What other variables may also matter?
+-> **Other variables, such as "assignment_average", study_hours_weekly", "attendance_rate", "missed_assignments", may also matter.**
+
+# Step 9 — Scatterplot: Stress and Satisfaction
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = stress_score,
+           y = satisfaction_score)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Stress Score and Satisfaction Score",
+    x = "Stress Score",
+    y = "Satisfaction Score"
+  )
+```
+
+Calculate the correlation.
+
+```{r, eval=FALSE}
+cor(
+  student_data$stress_score,
+  student_data$satisfaction_score,
+  use = "complete.obs"
+)
+```
+
+Answer briefly:
+
+- Is the relationship positive or negative?
+-> **The relationship is moderately negative (r = ~ -0.49).**
+- Does the result make practical sense?
+-> **It makes practical sense because students who are more stressful tend to feel less satisfied.**
+- Why does this relationship not prove causation?
+-> **This relationship does not prove causation because there are still have many other variables affect both stress and satisfaction.**
+
+# Step 10 — Create a Correlation Matrix
+
+```{r, eval=FALSE}
+correlation_matrix <- cor(
+  student_numeric,
+  use = "complete.obs"
+)
+
+correlation_matrix
+```
+
+Answer briefly:
+
+- Which variables appear most strongly related to GPA?
+-> **"final_exam_score" and "assignment_average" appear most strongly related to GPA.**
+- Which variables appear negatively related to GPA?
+-> **"last_login_days", "missed_assignments", "work_hours_weekly", "stress_score" appear negatively related to GPA.**
+- Which relationships are weak or close to zero? (r lower than 0.39)
+-> **"study_hours_weekly", "engagement_score", "discussion_posts", "sleep_hours", "satisfaction_score", "last_login_days", "work_hours_weekly", and "stress_score" are weak or close to zero.**
+- Are any variables highly related to each other? (r more than 0.60)
+-> **"final_exam_score" & "assignment_average"; "practice_quiz_average" & "assignment_average", "missed_assignments" & "stress_score", "work_hours_weekly" & "stress_score" are highly related to each other.**
+
+# Step 11 — Visualize the Correlation Matrix
+
+```{r, eval=FALSE}
+corrplot(
+  correlation_matrix,
+  method = "color",
+  type = "upper",
+  tl.cex = 0.7
+)
+```
+
+Answer briefly:
+
+- Which cells stand out visually?
+-> **The cells with dark blue or dark red colors stand out visually.**
+- Are there clusters of related variables?
+-> **Yes, the correlation matrix has a cluster of related variables, such as "gpa", "final_exam_score", "assignment_average", "practice_quiz_average", related to academic outcomes.**
+- Are any predictors potentially redundant?
+-> **Yes, some predictors, such as "assignment_average" and "practice_quiz_average" are potentially redundant.**
+
+# Step 12 — Convert the Matrix to a Summary Table
+
+```{r, eval=FALSE}
+correlation_summary <- as.data.frame(as.table(correlation_matrix)) |>
+  rename(
+    variable_1 = Var1,
+    variable_2 = Var2,
+    correlation = Freq
+  ) |>
+  filter(variable_1 != variable_2) |>
+  mutate(
+    abs_correlation = abs(correlation)
+  ) |>
+  arrange(desc(abs_correlation))
+
+correlation_summary
+```
+
+This table includes duplicate reversed pairs. That is acceptable in this lab as long as you recognize the duplication when interpreting results.
+
+# Step 13 — Identify Strongest Positive Relationships
+
+```{r, eval=FALSE}
+correlation_summary |>
+  filter(correlation > 0) |>
+  arrange(desc(correlation)) |>
+  head(10)
+```
+
+Answer briefly:
+
+- What is the strongest positive relationship?
+-> **"assignment_average" & "gpa" is the strongest positive relationship.**
+- Does it make practical sense?
+-> **It makes practical sense because students who have higher assignment averages tend to have higher GPAs.**
+- Is it useful, or is it mostly redundant?
+-> **It is useful, but the table contains overlapping information.**
+- Would either variable be useful as a candidate predictor?
+-> **Yes, "assignment_average" would be useful as a candidate predictor because they have a strongly positive correlation (r = ~ 0.81).**
+
+# Step 14 — Identify Strongest Negative Relationships
+
+```{r, eval=FALSE}
+correlation_summary |>
+  filter(correlation < 0) |>
+  arrange(correlation) |>
+  head(10)
+```
+
+Answer briefly:
+
+- What is the strongest negative relationship?
+-> **"missed_assignments" & "gpa" is the strongest negative relationship.**
+- Does the negative direction make practical sense?
+-> **It makes practical sense because students who miss more assignments tend to have lower GPAs**
+- Could this relationship help identify risk?
+-> **Yes, this relationship could help identify these students may indicate academic risk.**
+
+# Step 15 — Choose Candidate Predictors for GPA
+
+Based on the correlation matrix and scatterplots, choose three possible predictors for GPA.
+
+Complete this table in your write-up.
+
+| Candidate Predictor | Correlation with GPA | Direction | Why it may be useful |
+|---|---:|---|---|
+| final_exam_score | ~ 0.74 | positive | Students who have higher final exam scores tend to have higher GPAs. |
+| assignment_average | ~ 0.81 | positive | Students who have higher assignment averages tend to have GPAs.|
+| missed_assignments | ~ -0.60 | negative | Students who miss more assignments tend to have lower GPAs.|
+
+Remember:
+
+High correlation alone is not enough.
+
+A candidate predictor should also make practical sense and be available at the right time.
+
+# Step 16 — Investigate Possible Outliers
+
+Choose one scatterplot where unusual points appear.
+
+Example:
+
+```{r, eval=FALSE}
+student_data |>
+  filter(study_hours_weekly > 28) |>
+  select(
+    student_id,
+    study_hours_weekly,
+    final_exam_score,
+    gpa,
+    missed_assignments
+  )
+```
+
+Answer briefly:
+
+- Which observations appear unusual?
+-> **S7196, S7214, S7233 appear unusual.**
+- Are they impossible, or plausible but rare?
+-> **They are plausible but rare because these students who study many hours but still receive lower final exam score.**
+- Would you keep them in the analysis?
+-> **Yes, I would keep them to investigate later because there is no evidence to show that they have errors.**
+- How might they affect the correlation?
+-> **They might weaken the direction and strength of correlation between study hours and final exam scores when their relationship is positive.**
+
+# Step 17 — Save the Correlation Summary
+
+Create the `output` folder if it does not already exist.
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+```
+
+Save the summary table.
+
+```{r, eval=FALSE}
+write_csv(
+  correlation_summary,
+  "output/correlation_summary_output.csv"
+)
+```
+
+# Step 18 — Final Interpretation Memo
+
+Write one paragraph summarizing your correlation analysis.
+
+Your paragraph should include:
+
+- the strongest positive relationship
+- the strongest negative relationship
+- one scatterplot interpretation
+- one candidate predictor recommendation
+- one caution about causation
+- one question for future modeling
+
+Use this frame if helpful:
+
+> The strongest positive relationship I found was between "assignment_average" and "gpa". This suggests that students who have higher assignment averages tend to have higher GPAs. The strongest negative relationship was between "missed_assignments" and "gpa". The scatterplot of "study_hours_weekly" and "final_exam_score" shows a weakly positive relationship ( r = ~ 0.08). One useful candidate predictor for GPA may be "assignment_average" because it has a strongly positive correlation with "gpa" (r = ~ 0.81). However, correlation does not prove causation, so I would avoid claiming that missing assignments directly causes lower GPAs. In a future model, I would investigate whether "assignment_average" and "final_exam_score" together could help predict GPA.
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+3. Your saved CSV file: `correlation_summary_output.csv`
+
+Your submission must include:
+
+- package loading code
+- data import code
+- numeric variable selection
+- at least four scatterplots
+- at least four individual correlations
+- a correlation matrix
+- a correlation matrix visualization
+- strongest positive relationship table
+- strongest negative relationship table
+- candidate predictor discussion
+- outlier discussion
+- final interpretation memo
+- saved output CSV
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 40 | Code imports data, creates plots, calculates correlations, and saves output |
+| Correlation matrix | 15 | Matrix includes appropriate numeric variables and is interpreted correctly |
+| Visualization quality | 15 | Scatterplots are readable, labeled, and connected to interpretation |
+| Interpretation | 20 | Writing explains direction, strength, causation limits, and predictive usefulness |
+| Reproducibility and formatting | 5 | File paths are clear; report is organized and knits |
+| Submission completeness | 5 | Required files and outputs are included |
+
+# Common Mistakes to Avoid
+
+- Do not calculate correlation on categorical variables.
+- Do not report correlation without interpretation.
+- Do not claim correlation proves causation.
+- Do not ignore scatterplots.
+- Do not ignore outliers.
+- Do not assume a weak linear correlation means no relationship exists.
+- Do not choose predictors only because the correlation is high.
+- Do not forget to save the output CSV.
+
+# Final Reminder
+
+A professional analyst does not simply ask:
+
+> What is the correlation?
+
+A professional analyst asks:
+
+> What is the relationship, how strong is it, what does the scatterplot show, and could this variable be useful in a later model?

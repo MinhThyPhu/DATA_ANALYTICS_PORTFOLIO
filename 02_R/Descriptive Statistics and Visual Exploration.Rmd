@@ -1,0 +1,547 @@
+---
+title: "Lab 4 — Descriptive Statistics and Visualization"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Student: Minh Thy Phu"
+date: "Course Week: 12-Oct"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 4 Overview
+
+In this lab, you will conduct a first-pass exploratory data analysis, also called EDA. You will calculate descriptive statistics, examine distribution shape, identify possible outliers, and create visualizations using `ggplot2`.
+
+This lab continues the workflow from the first three labs:
+
+```text
+Import → Inspect → Clean → Wrangle → Explore → Model → Evaluate → Communicate
+```
+
+Lab 1 focused on importing and inspection. Lab 2 focused on cleaning. Lab 3 focused on wrangling and feature engineering. Lab 4 focuses on descriptive statistics and visual exploration.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- inspect numeric and categorical variables
+- calculate descriptive statistics
+- interpret mean and median
+- interpret standard deviation and IQR
+- describe distribution shape
+- identify possible outliers
+- create histograms using `geom_histogram()`
+- create density plots using `geom_density()`
+- create boxplots using `geom_boxplot()`
+- create bar charts using `geom_bar()`
+- create scatterplots using `geom_point()`
+- write data-driven observations from statistics and charts
+- save a summary table as a CSV file
+
+# Files Provided
+
+You will receive one dataset:
+
+1. `student_records_week5.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab4/
+  Lab4_YourName.Rmd
+  data/
+    student_records_week5.csv
+  output/
+```
+
+Place the CSV file inside the `data/` folder.
+
+# Required R Concepts
+
+You must use the following functions or concepts:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `summarise()`
+- `mean()`
+- `median()`
+- `sd()`
+- `IQR()`
+- `quantile()`
+- `count()`
+- `ggplot()`
+- `geom_histogram()`
+- `geom_density()`
+- `geom_boxplot()`
+- `geom_bar()`
+- `geom_point()`
+- `labs()`
+- `write_csv()`
+
+You may also use:
+
+- `across()`
+- `filter()`
+- `arrange()`
+- `coord_flip()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+Use this setup code near the top of your file:
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+```
+
+If a package is not installed, install it once using:
+
+```{r, eval=FALSE}
+install.packages("tidyverse")
+install.packages("janitor")
+```
+
+After installing packages once, you can comment out the installation lines.
+
+# Step 2 — Import the Dataset
+
+Import the dataset:
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week5.csv")
+```
+
+Inspect the imported dataset:
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset? 
+-> **There are 140 rows.**
+- How many columns are in the dataset?
+-> **There are 14 columns.**
+- Which variables are numeric?
+-> **The "gpa", "credits_completed", "courses_completed", "last_login_days", "engagement_score", "satisfaction_score", "study_hours_weekly", and "attendance_rate" columns are numeric.** 
+- Which variables are categorical?
+-> **The "program", "campus_region", "online_student", and "record_status" columns are categorical.**
+- Which variables seem most useful for EDA?
+-> **The "campus_region", "gpa", "credits_completed", "courses_completed", "last_login_days", "satisfaction_score", "study_hours_weekly", and "attendance_rate" columns seem most useful for EDA.**
+
+# Step 3 — Inspect Categorical Variables
+
+Use `count()` to inspect important categorical variables.
+
+```{r, eval=FALSE}
+student_data |>
+  count(program, sort = TRUE)
+```
+
+```{r, eval=FALSE}
+student_data |>
+  count(campus_region, sort = TRUE)
+```
+
+```{r, eval=FALSE}
+student_data |>
+  count(online_student, sort = TRUE)
+```
+
+Write 2–3 sentences describing what you notice about the categorical variables.
+-> **The "program" column has inconsistent variable values of three main categories that are Data Science, Business Analytics, and Computer Science. The "campus_region" has four consistent variable categories (Blackwood, Camden, Cherry Hill, and Online). The "online_student" column is not only logical but also categorical because it can be divided into 2 groups for statistical analysis.**
+
+# Step 4 — Create a Descriptive Statistics Table
+
+Create a summary table for the main numeric variables.
+
+```{r, eval=FALSE}
+eda_summary <- student_data |>
+  summarise(
+    gpa_mean = mean(gpa, na.rm = TRUE),
+    gpa_median = median(gpa, na.rm = TRUE),
+    gpa_sd = sd(gpa, na.rm = TRUE),
+    gpa_iqr = IQR(gpa, na.rm = TRUE),
+    engagement_mean = mean(engagement_score, na.rm = TRUE),
+    engagement_median = median(engagement_score, na.rm = TRUE),
+    engagement_sd = sd(engagement_score, na.rm = TRUE),
+    engagement_iqr = IQR(engagement_score, na.rm = TRUE)
+  )
+
+eda_summary
+```
+
+Answer briefly:
+
+- Is the mean GPA close to the median GPA?
+-> **Yes, the mean GPA (~3.54) is close to the median GPA (3.63).**
+- Is the mean engagement score close to the median engagement score?
+-> **Yes, the mean engagement score (~72.62) close to the median engagement score (72.8).**
+- Which variable appears more spread out?
+-> **The "engagement_score" column appears more spread out because it has a larger standard deviation (~10.45) and IQR (13.65) than GPA, meaning the values at this column are farther from the mean.** 
+
+# Step 5 — Create a Longer Summary Table
+
+A longer summary table is often easier to read. Use this structure:
+
+```{r, eval=FALSE}
+eda_summary_long <- tibble(
+  variable = c(
+    "gpa",
+    "credits_completed",
+    "engagement_score",
+    "satisfaction_score",
+    "study_hours_weekly",
+    "attendance_rate",
+    "last_login_days"
+  ),
+  mean = c(
+    mean(student_data$gpa, na.rm = TRUE),
+    mean(student_data$credits_completed, na.rm = TRUE),
+    mean(student_data$engagement_score, na.rm = TRUE),
+    mean(student_data$satisfaction_score, na.rm = TRUE),
+    mean(student_data$study_hours_weekly, na.rm = TRUE),
+    mean(student_data$attendance_rate, na.rm = TRUE),
+    mean(student_data$last_login_days, na.rm = TRUE)
+  ),
+  median = c(
+    median(student_data$gpa, na.rm = TRUE),
+    median(student_data$credits_completed, na.rm = TRUE),
+    median(student_data$engagement_score, na.rm = TRUE),
+    median(student_data$satisfaction_score, na.rm = TRUE),
+    median(student_data$study_hours_weekly, na.rm = TRUE),
+    median(student_data$attendance_rate, na.rm = TRUE),
+    median(student_data$last_login_days, na.rm = TRUE)
+  ),
+  sd = c(
+    sd(student_data$gpa, na.rm = TRUE),
+    sd(student_data$credits_completed, na.rm = TRUE),
+    sd(student_data$engagement_score, na.rm = TRUE),
+    sd(student_data$satisfaction_score, na.rm = TRUE),
+    sd(student_data$study_hours_weekly, na.rm = TRUE),
+    sd(student_data$attendance_rate, na.rm = TRUE),
+    sd(student_data$last_login_days, na.rm = TRUE)
+  ),
+  iqr = c(
+    IQR(student_data$gpa, na.rm = TRUE),
+    IQR(student_data$credits_completed, na.rm = TRUE),
+    IQR(student_data$engagement_score, na.rm = TRUE),
+    IQR(student_data$satisfaction_score, na.rm = TRUE),
+    IQR(student_data$study_hours_weekly, na.rm = TRUE),
+    IQR(student_data$attendance_rate, na.rm = TRUE),
+    IQR(student_data$last_login_days, na.rm = TRUE)
+  )
+)
+
+eda_summary_long
+```
+
+Write 2–3 sentences explaining which variables have the largest and smallest spread.
+-> **The "credits_completed" column has the largest spread because it has the largest standard deviation (~21.01) and the largest IQR (~28), showing the values are much more farther and more spread out. Meanwhile, the "gpa" column has the smallest spread because it has the smallest standard deviation (~0.47) and the smallest IQR (~0.76), showing the values are closer together and less spread out.**
+
+# Step 6 — Histogram of GPA
+
+Create a histogram of GPA.
+
+```{r, eval=FALSE}
+ggplot(student_data, aes(x = gpa)) +
+  geom_histogram(bins = 20) +
+  labs(
+    title = "Distribution of Student GPA",
+    x = "GPA",
+    y = "Number of Students"
+  )
+```
+
+Answer briefly:
+
+- Where do most GPA values appear to cluster?
+-> **Most GPA values that appear to cluster between 3.0 and 4.0**
+- Does the distribution look symmetric, right-skewed, or left-skewed?
+-> **The distribution looks left_skewed with a tail extending toward the lower GPA values because it has most students have high GPAs, with a small number of students who have low GPAs.**
+- Are there possible unusual values?
+-> **Yes, there are 2 possible unusual values, which are around 1.3 and 1.6, are lower than 2.0 because the are far from where most GPA values are clustered.** 
+
+# Step 7 — Density Plot of Study Hours
+
+Create a density plot of weekly study hours.
+
+```{r, eval=FALSE}
+ggplot(student_data, aes(x = study_hours_weekly)) +
+  geom_density() +
+  labs(
+    title = "Density Plot of Weekly Study Hours",
+    x = "Weekly Study Hours",
+    y = "Density"
+  )
+```
+
+Answer briefly:
+
+- Does the distribution appear right-skewed or left-skewed?
+-> **The distribution appears right-skewed with a tail extending toward the higher study hours.** 
+- Do most students report low, moderate, or high study hours?
+-> **Most students report moderate study hours, around 5 to 12 hours per week.**
+- Are there students with unusually high study hours?
+-> **There are students with unusually high study hours, around 18 to 24 hours because there are far from where most values are clustered.**
+
+# Step 8 — Boxplot of Engagement Score
+
+Create a boxplot of engagement score.
+
+```{r, eval=FALSE}
+ggplot(student_data, aes(y = engagement_score)) +
+  geom_boxplot() +
+  labs(
+    title = "Boxplot of Engagement Score",
+    y = "Engagement Score"
+  )
+```
+
+Answer briefly:
+
+- What is the approximate median engagement score?
+-> **The approximate median engagement score is about 73.**
+- Are there possible outliers?
+-> **There is a possible outlier that is about 22.**
+- Do the outliers appear impossible, or could they be valid unusual cases?
+-> **The outlier may be a valid unusual case because a low engagement score is possible despite of being lower than most scores that are clustered.**
+
+# Step 9 — Bar Chart of Program
+
+Create a bar chart for program.
+
+```{r, eval=FALSE}
+ggplot(student_data, aes(x = program)) +
+  geom_bar() +
+  coord_flip() +
+  labs(
+    title = "Student Count by Program Label",
+    x = "Program",
+    y = "Number of Students"
+  )
+```
+
+Answer briefly:
+
+- Which program labels are most common?
+-> **Computer Science may be most common as looking this bar chart above.**
+- Do you notice inconsistent program labels?
+-> **Yes, I notice inconsistent program labels and it should be 3 main categories (Data Science, Computer Science, and Business Analytics).**
+- Why might this matter before grouped analysis next week?
+-> **This matters because inconsistent program labels are considered as separate groups, which can make grouped analysis inaccurate and misleading.**
+
+# Step 10 — Scatterplot of Engagement and GPA
+
+Create a scatterplot comparing engagement score and GPA.
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = engagement_score,
+           y = gpa)) +
+  geom_point() +
+  labs(
+    title = "Relationship Between Engagement Score and GPA",
+    x = "Engagement Score",
+    y = "GPA"
+  )
+```
+
+Answer briefly:
+
+- Does the relationship appear positive, negative, or unclear?
+-> **The relationship appears to be weakly positive because the GPA tends to increase as engagement score increase.**
+- Does engagement score perfectly explain GPA?
+-> **No, the engagement score does not perfectly explain GPA because there are still many other columns and factors that affect to GPA.**
+- Are there unusual points that deserve attention?
+-> **There are 3 unusual points that deserve attention (1 point has engagement score ~22 & GPA 4.0, 1 point has engagement score ~72 & GPA ~1.3, and 1 point has engagement score ~93 & GPA ~1.6).**
+
+# Step 11 — Calculate GPA Quartiles
+
+Calculate quartiles for GPA.
+
+```{r, eval=FALSE}
+quantile(student_data$gpa, na.rm = TRUE)
+```
+
+Answer briefly:
+
+- What is Q1?
+-> **Q1 (at 25%) is 3.2375**
+- What is the median?
+-> **The median (at 50%) is 3.6300**
+- What is Q3?
+-> **Q3 (at 75%) is 4.0000**
+- What does the middle 50 percent of GPA values look like?
+-> **The middle 50% of GPA values range from 3.2375 to 4.0000, meaning half of the students have GPA values within this range.**
+
+# Step 12 — Identify Possible GPA Outliers
+
+Use the IQR rule to identify possible GPA outliers.
+
+```{r, eval=FALSE}
+q1_gpa <- quantile(student_data$gpa, 0.25, na.rm = TRUE)
+q3_gpa <- quantile(student_data$gpa, 0.75, na.rm = TRUE)
+
+iqr_gpa <- IQR(student_data$gpa, na.rm = TRUE)
+
+lower_gpa <- q1_gpa - 1.5 * iqr_gpa
+upper_gpa <- q3_gpa + 1.5 * iqr_gpa
+
+student_data |>
+  filter(gpa < lower_gpa | gpa > upper_gpa) |>
+  select(student_id, program, gpa, engagement_score)
+```
+
+Write 2–3 sentences explaining whether the possible GPA outliers seem plausible.
+-> **The possible GPA outliers (1.35 & 1.58) seem plausible because students have low GPAs. These values are lower than most GPA values, but they are still possible and cannot be considered as errors (errors if the GPA values are over 4.0).**
+
+# Step 13 — Identify Possible Engagement Outliers
+
+Use the IQR rule to identify possible engagement-score outliers.
+
+```{r, eval=FALSE}
+q1_engagement <- quantile(
+  student_data$engagement_score,
+  0.25,
+  na.rm = TRUE
+)
+
+q3_engagement <- quantile(
+  student_data$engagement_score,
+  0.75,
+  na.rm = TRUE
+)
+
+iqr_engagement <- IQR(
+  student_data$engagement_score,
+  na.rm = TRUE
+)
+
+lower_engagement <- q1_engagement - 1.5 * iqr_engagement
+upper_engagement <- q3_engagement + 1.5 * iqr_engagement
+
+student_data |>
+  filter(
+    engagement_score < lower_engagement |
+      engagement_score > upper_engagement
+  ) |>
+  select(student_id, program, engagement_score, gpa)
+```
+
+Write 2–3 sentences explaining whether the possible engagement outliers seem plausible.
+-> **The engagement score (22) is unusual but still plausible. The student has the GPA (4.0), the low engagement score is still possible and should be investigated before being considered as an error.**
+
+# Step 14 — Save the Summary Table
+
+Create the `output` folder if it does not already exist.
+
+Then save the summary table:
+
+```{r, eval=FALSE}
+write_csv(
+  eda_summary_long,
+  "output/student_eda_summary.csv"
+)
+```
+
+# Step 15 — Write Three Data-Driven Observations
+
+Write at least three observations based on your statistics and charts.
+
+Your observations should include:
+
+1. One observation about distribution shape
+2. One observation about possible outliers
+3. One observation about a relationship or category pattern
+
+Use this structure if helpful:
+
+> Observation 1: The distribution of GPA appears left_skewed because most students have high GPAs, with a small number of students who have low GPAs. This matters because the low GPAs creating a tail to the left can pull the mean downward.
+
+> Observation 2: The boxplot for GPA shows 2 possible low outliers (around 1.3 and 1.6). These values may be plausible because they are unusual but are still within the possible GPA range.
+
+> Observation 3: The relationship between engagement score and GPA appears weakly positive. This suggests students who have higher engagement scores tend to have higher GPAs, but it does not prove that higher engagement score causes higher GPA.
+
+# Step 16 — Final EDA Summary Paragraph
+
+Write one paragraph explaining what you learned from your first-pass EDA.
+
+Your paragraph should include:
+
+- which variables seemed most important
+- what distribution shapes you noticed
+- what outliers or unusual values you found
+- which chart was most useful
+- what question you would investigate next
+
+Use this sentence frame if helpful:
+
+> My first-pass EDA shows that engagement score and GPA are important variables to understand student performance. The distribution of GPA looks left_skewed with a tail extending toward the lower GPA values, while the distribution of engagement score appears right-skewed with a tail extending toward the higher study hours.The most important pattern I noticed was a weak positive relationship between engagement and GPA. I found possible outliers in both engagement score and GPA. The visualization that helped me most was the scatter plot because it showed the relationship of engagement score and GPA. For next week's grouped analysis, I would like to compare GPA across different programs and campus regions.
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+3. Your saved summary CSV file: `student_eda_summary.csv`
+
+Your submission must include:
+
+- package loading code
+- data import code
+- data inspection
+- categorical variable counts
+- descriptive statistics table
+- histogram
+- density plot
+- boxplot
+- bar chart
+- scatterplot
+- outlier investigation
+- three data-driven observations
+- final EDA summary paragraph
+- saved summary CSV file
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 40 | Code imports data, calculates summaries, creates charts, and saves output |
+| Visualization quality | 20 | Required visuals are appropriate, readable, and labeled |
+| Descriptive statistics | 15 | Summary table includes appropriate center and spread measures |
+| Interpretation | 15 | Observations explain patterns, skewness, spread, and outliers |
+| Reproducibility and formatting | 5 | File paths are clear; report is organized and knits |
+| Submission completeness | 5 | Required files and outputs are included |
+
+# Common Mistakes to Avoid
+
+- Do not create charts without explaining them.
+- Do not report means without interpreting what they mean.
+- Do not confuse a bar chart with a histogram.
+- Do not automatically delete outliers.
+- Do not say a relationship proves causation.
+- Do not leave charts without titles or axis labels.
+- Do not use long one-line code that gets cut off in PDF output.
+- Do not forget to save the summary table.
+- Do not submit screenshots only.
+
+# Final Reminder
+
+The goal of Lab 4 is to understand the dataset before modeling.
+
+A professional analyst does not simply run charts.
+
+A professional analyst asks:
+
+> What patterns are visible, what values are typical, what values are unusual, and what questions should we investigate next?

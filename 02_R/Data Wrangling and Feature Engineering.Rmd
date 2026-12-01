@@ -1,0 +1,534 @@
+---
+title: "Lab 3 — Data Wrangling and Feature Engineering"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Student: Minh Thy Phu"
+date: "Course Week: 04-Oct"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 3 Overview
+
+In this lab, you will transform a raw student-record dataset into an analysis-ready table. You will practice using `dplyr` verbs to select variables, filter or flag observations, create engineered features, arrange records, and verify the final result.
+
+This lab continues the workflow from the first two labs:
+
+```text
+Import → Inspect → Clean → Wrangle → Explore → Model → Evaluate → Communicate
+```
+
+Lab 1 focused on importing and inspection. Lab 2 focused on cleaning. Lab 3 focuses on wrangling and feature engineering.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- inspect a raw dataset
+- select relevant columns using `select()`
+- filter rows using `filter()`
+- sort rows using `arrange()`
+- create new variables using `mutate()`
+- create rule-based features using `case_when()`
+- distinguish usable, unusable, and review-needed observations
+- create at least three engineered features
+- save a final analysis-ready dataset
+- explain why your final table is ready for EDA
+
+# Files Provided
+
+You will receive one dataset:
+
+1. `student_records_raw_week4.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab3/
+  Lab3_YourName.Rmd
+  data/
+    student_records_raw_week4.csv
+  output/
+```
+
+Place the CSV file inside the `data/` folder.
+
+# Required R Concepts
+
+You must use the following functions or concepts:
+
+- `read_csv()`
+- `glimpse()`
+- `select()`
+- `filter()` or a row-quality flag
+- `mutate()`
+- `case_when()`
+- `arrange()`
+- `count()` or `summary()`
+
+You may also use:
+
+- `nrow()`
+- `ncol()`
+- `distinct()`
+- `if_else()`
+- `write_csv()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+Use this setup code near the top of your file:
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+```
+
+If a package is not installed, install it once using:
+
+```{r, eval=FALSE}
+install.packages("tidyverse")
+install.packages("janitor")
+```
+
+After installing packages once, you can comment out the installation lines.
+
+# Step 2 — Import the Raw Dataset
+
+Import the dataset:
+
+```{r, eval=FALSE}
+student_raw <- read_csv("data/student_records_raw_week4.csv")
+```
+
+Inspect the imported dataset:
+
+```{r, eval=FALSE}
+glimpse(student_raw)
+summary(student_raw)
+```
+
+Answer briefly:
+
+- How many rows are in the raw dataset?
+-> **There are 20 rows in the raw dataset.**
+- How many columns are in the raw dataset?
+-> **There are 12 columns in the raw dataset.**
+- Which variables appear useful for later analysis?
+-> **There are 4 variables ("campus_region", "credits_completed", "last_login_days", "engagement_score") that appear useful for later analysis.**
+- Which variables may need filtering, flagging, or feature engineering?
+-> **There are 6 variables ("program", "courses_completed", "gpa", "online_student", "orientation_date", "record_status") that may need filtering, flagging, or feature engineering.**
+
+# Step 3 — Inspect Important Columns
+
+Use the following code to inspect key variables:
+
+```{r, eval=FALSE}
+student_raw |>
+  count(program)
+```
+
+```{r, eval=FALSE}
+student_raw |>
+  count(record_status)
+```
+
+```{r, eval=FALSE}
+student_raw |>
+  arrange(gpa) |>
+  select(student_id, student_name, gpa, record_status)
+```
+
+```{r, eval=FALSE}
+student_raw |>
+  arrange(credits_completed) |>
+  select(student_id, student_name, credits_completed, record_status)
+```
+
+Write 2–3 sentences describing any issues or patterns you notice.
+
+> **The columns, such as "program" and "record_status", have inconsistent values. Some values of the "gpa" column and the "credits_completed" column are invalid values and should be reviewed. Moreover, the "gpa" column has a value that is above 4.00, which is unreasonable.  **
+
+# Step 4 — Create a Record Quality Flag
+
+Create a variable called `analysis_status` that labels each row as `Usable`, `Review Needed`, or `Unusable`.
+
+Use these suggested rules:
+
+- `Unusable` if GPA is above 4 or credits completed is below 0
+- `Review Needed` if program is `Unknown`
+- `Review Needed` if record status is not `complete`
+- `Usable` otherwise
+
+```{r, eval=FALSE}
+student_flagged <- student_raw |>
+  mutate(
+    analysis_status = case_when(
+      gpa > 4 | credits_completed < 0 ~ "Unusable",
+      program == "Unknown" ~ "Review Needed",
+      record_status != "complete" ~ "Review Needed",
+      TRUE ~ "Usable"
+    )
+  )
+```
+
+Check the new flag:
+
+```{r, eval=FALSE}
+student_flagged |>
+  count(analysis_status)
+```
+
+Answer briefly:
+
+- How many records are usable?
+-> **There are 15 records that are usable.**
+- How many need review?
+-> **There are 4 records that need review.**
+- How many are unusable?
+-> **There are 1 records that are unusable.**
+- Why is flagging sometimes better than deleting immediately?
+-> **Flagging is sometimes better than deleting immediately because some records still contain useful information and can be reviewed or corrected carefully later to analyze.**
+
+# Step 5 — Filter to Analysis-Ready Records
+
+For the final analysis table, keep only usable records.
+
+```{r, eval=FALSE}
+student_usable <- student_flagged |>
+  filter(analysis_status == "Usable")
+```
+
+Check the row count:
+
+```{r, eval=FALSE}
+nrow(student_raw)
+nrow(student_usable)
+```
+
+Write one sentence explaining how the row count changed and why.
+
+> **The row count changed from 20 to 15 because we kept only 15 records that are usable and filtered out 5 records that are not usable.**
+
+# Step 6 — Standardize Program Labels
+
+The `program` column contains inconsistent labels. Create a cleaned program variable.
+
+```{r, eval=FALSE}
+student_usable <- student_usable |>
+  mutate(
+    program_clean = case_when(
+      program %in% c(
+        "Data Science",
+        "DATA SCIENCE",
+        "Data Sci",
+        "DS"
+      ) ~ "Data Science",
+      program %in% c(
+        "Computer Science",
+        "Comp Sci"
+      ) ~ "Computer Science",
+      program %in% c(
+        "Business Analytics",
+        "BUS ANALYTICS",
+        "Business analytics"
+      ) ~ "Business Analytics",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+Verify the cleaned program labels:
+
+```{r, eval=FALSE}
+student_usable |>
+  count(program, program_clean)
+```
+
+# Step 7 — Create Engineered Feature 1: Recent Login Flag
+
+Create a feature named `recent_login_flag`.
+
+Suggested rule:
+
+- `TRUE` if `last_login_days <= 14`
+- `FALSE` otherwise
+
+```{r, eval=FALSE}
+student_usable <- student_usable |>
+  mutate(
+    recent_login_flag = last_login_days <= 14
+  )
+```
+
+Verify the new feature:
+
+```{r, eval=FALSE}
+student_usable |>
+  count(recent_login_flag)
+```
+
+Write one sentence explaining why this feature could be useful.
+
+> **This feature could be useful because we can determine that 11 students have logged within the last 14 days (recently) and 4 students have logged in more than 14 days ago (not recently).**
+
+# Step 8 — Create Engineered Feature 2: Academic Standing
+
+Create a feature named `academic_standing`.
+
+Suggested rules:
+
+- GPA greater than or equal to 3.5 = `Strong Standing`
+- GPA greater than or equal to 2.5 = `Satisfactory Standing`
+- GPA below 2.5 = `At Risk`
+
+```{r, eval=FALSE}
+student_usable <- student_usable |>
+  mutate(
+    academic_standing = case_when(
+      gpa >= 3.5 ~ "Strong Standing",
+      gpa >= 2.5 ~ "Satisfactory Standing",
+      gpa < 2.5 ~ "At Risk",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+Verify the new feature:
+
+```{r, eval=FALSE}
+student_usable |>
+  count(academic_standing)
+```
+
+Write one sentence explaining why this feature could be useful.
+
+> **This feature could be useful because we can determine that 6 students have Strong Academic Atanding, 9 students have Satisfactory Academic standing, and no one has At Risk.**
+
+# Step 9 — Create Engineered Feature 3: Progress Level
+
+Create a feature named `progress_level`.
+
+Suggested rules:
+
+- credits completed greater than or equal to 60 = `Advanced`
+- credits completed greater than or equal to 30 = `Midpoint`
+- credits completed greater than or equal to 0 = `Early`
+
+```{r, eval=FALSE}
+student_usable <- student_usable |>
+  mutate(
+    progress_level = case_when(
+      credits_completed >= 60 ~ "Advanced",
+      credits_completed >= 30 ~ "Midpoint",
+      credits_completed >= 0 ~ "Early",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+Verify the new feature:
+
+```{r, eval=FALSE}
+student_usable |>
+  count(progress_level)
+```
+
+Write one sentence explaining why this feature could be useful.
+
+> **This feature could be useful because because we can determine that 3 students are at the Advanced level, 8 students are at Midpoint level, and 4 student are at Early level based on their completed credits.**
+
+# Step 10 — Optional Feature 4: Engagement Flag
+
+You may create one additional feature named `engagement_flag`.
+
+Suggested rules:
+
+- engagement score greater than or equal to 80 = `High Engagement`
+- engagement score greater than or equal to 60 = `Moderate Engagement`
+- engagement score below 60 = `Low Engagement`
+
+```{r, eval=FALSE}
+student_usable <- student_usable |>
+  mutate(
+    engagement_flag = case_when(
+      engagement_score >= 80 ~ "High Engagement",
+      engagement_score >= 60 ~ "Moderate Engagement",
+      engagement_score < 60 ~ "Low Engagement",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+# Step 11 — Select Final Columns
+
+Create a final analysis-ready table.
+
+```{r, eval=FALSE}
+student_analysis <- student_usable |>
+  select(
+    student_id,
+    program_clean,
+    campus_region,
+    gpa,
+    credits_completed,
+    courses_completed,
+    last_login_days,
+    online_student,
+    engagement_score,
+    recent_login_flag,
+    academic_standing,
+    progress_level,
+    engagement_flag,
+    analysis_status
+  )
+```
+
+# Step 12 — Arrange Final Table
+
+Sort the final table by program and GPA.
+
+```{r, eval=FALSE}
+student_analysis <- student_analysis |>
+  arrange(program_clean, desc(gpa))
+```
+
+Preview the final table:
+
+```{r, eval=FALSE}
+head(student_analysis)
+glimpse(student_analysis)
+```
+
+# Step 13 — Before-and-After Comparison
+
+Create a small summary table comparing the raw dataset to the final analysis table.
+
+```{r, eval=FALSE}
+before_after <- tibble(
+  version = c("Raw", "Analysis Ready"),
+  rows = c(nrow(student_raw), nrow(student_analysis)),
+  columns = c(ncol(student_raw), ncol(student_analysis))
+)
+
+before_after
+```
+
+Write 2–3 sentences explaining the main changes.
+
+> **The number of rows decreased from 20 (raw data) to 15 (analysis ready data) because the only usable records are kept. The number of columns increased from 12 (raw data) to 14 (analysis ready data) because new features and columns are created, and the data was cleaned and consistent. Therefore, the final dataset is cleaner, more useful, and ready to analyze.**
+
+# Step 14 — Save the Final Dataset
+
+Create the `output` folder if it does not already exist.
+
+Then save the final analysis table:
+
+```{r, eval=FALSE}
+write_csv(
+  student_analysis,
+  "output/student_analysis_ready.csv"
+)
+```
+
+# Step 15 — Feature List with Rationale
+
+Create a short table describing your engineered features.
+
+Example structure:
+
+```{r, eval=FALSE}
+feature_table <- tibble(
+  feature_name = c(
+    "recent_login_flag",
+    "academic_standing",
+    "progress_level",
+    "engagement_flag"
+  ),
+  source_variable = c(
+    "last_login_days",
+    "gpa",
+    "credits_completed",
+    "engagement_score"
+  ),
+  rationale = c(
+    "Identifies whether a student logged in recently.",
+    "Groups students by academic performance level.",
+    "Groups students by progress toward completion.",
+    "Summarizes engagement into interpretable categories."
+  )
+)
+
+feature_table
+```
+
+# Step 16 — Readiness Memo
+
+Write one paragraph explaining why your final dataset is ready for next week's descriptive statistics and visualization lab.
+
+Your paragraph should include:
+
+- what rows were kept or removed
+- what labels were standardized
+- what features were created
+- how the final table supports EDA
+
+Use this sentence frame if helpful:
+
+> **The final dataset is more analysis-ready than the raw dataset because we just keep the only usable reocrds. I kept or removed records based on the "analysis_status" column. I created features such as "recent_login_flag", "academic_standing", "progress_level", and "engagement_flag" to help with later summaries and visualization. These changes make the dataset ready for EDA because the data is cleaner, more useful, more consistent, and easier for next steps.**
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+3. Your saved final CSV file: `student_analysis_ready.csv`
+
+Your submission must include:
+
+- package loading code
+- import code
+- raw data inspection
+- record quality flag or filtering logic
+- at least three engineered features
+- final selected and arranged table
+- before-and-after comparison
+- feature rationale table
+- readiness memo
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 40 | Code imports data, uses required `dplyr` verbs, and creates a final table |
+| Feature engineering | 20 | At least three meaningful features are created and explained |
+| Data quality judgment | 15 | Records are filtered or flagged with reasonable justification |
+| Interpretation | 10 | Readiness memo clearly explains why the final table supports EDA |
+| Reproducibility and formatting | 10 | File paths are clear; report is organized and knits |
+| Submission completeness | 5 | Required files and outputs are included |
+
+# Common Mistakes to Avoid
+
+- Do not overwrite the raw data object too early.
+- Do not filter rows without explaining why.
+- Do not create features without explaining their purpose.
+- Do not use long one-line code that gets cut off in PDF output.
+- Do not forget to verify new features with `count()` or `summary()`.
+- Do not submit screenshots only.
+- Do not save the final CSV to the wrong folder.
+
+# Final Reminder
+
+The goal of Lab 3 is to create an intentional analysis-ready table.
+
+A professional analyst does not simply accept the raw dataset as-is.
+
+A professional analyst asks:
+
+> Which rows and columns are useful, what new features help answer the question, and can someone reproduce my decisions?

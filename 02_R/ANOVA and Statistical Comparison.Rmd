@@ -1,0 +1,421 @@
+---
+title: "Lab 7 — ANOVA and Statistical Comparison"
+subtitle: "DSC-203: Data Analytics & Modeling Techniques"
+author: "Student: Minh Thy Phu"
+date: "Course Week: 2-Nov"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 7 Student Template
+
+Complete each section by adding code, output, and written interpretation.
+
+# Lab 7 Overview
+
+In this lab, you will use ANOVA to test whether a numeric outcome differs across categories.
+
+This lab follows the Week 8 lecture topic:
+
+```text
+ANOVA in R · hypothesis testing · p-values · comparing means across groups
+```
+
+The goal is not only to run `aov()`.
+
+The goal is to explain whether group membership appears related to a numeric outcome and whether the result has practical meaning.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a CSV file
+- identify numeric outcomes and categorical grouping variables
+- create grouped summaries
+- create boxplots by group
+- define null and alternative hypotheses
+- run one-way ANOVA using `aov()`
+- read the ANOVA table
+- interpret the p-value
+- distinguish statistical significance from practical meaning
+- run Tukey post-hoc comparisons when appropriate
+- write a clear conclusion paragraph
+- save a summary output CSV file
+
+# Files Provided
+
+You will receive:
+
+1. `student_records_week8.csv`
+2. `data_dictionary_week8.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab7/
+  Lab7_YourName.Rmd
+  data/
+    student_records_week8.csv
+    data_dictionary_week8.csv
+  output/
+```
+
+# Required R Concepts
+
+You must use:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `count()`
+- `group_by()`
+- `summarise()`
+- `mean()`
+- `median()`
+- `sd()`
+- `ggplot()`
+- `geom_boxplot()`
+- `aov()`
+- `summary()`
+- `write_csv()`
+
+You may also use:
+
+- `TukeyHSD()`
+- `broom::tidy()`
+- `janitor::clean_names()`
+
+# Step 1 — Load Packages
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(janitor)
+library(broom)
+```
+
+# Step 2 — Import the Dataset
+
+```{r, eval=FALSE}
+student_data <- read_csv("data/student_records_week8.csv")
+data_dictionary <- read_csv("data/data_dictionary_week8.csv")
+```
+
+Inspect the dataset.
+
+```{r, eval=FALSE}
+glimpse(student_data)
+summary(student_data)
+```
+
+Answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 320 rows.**
+- Which variables are categorical?
+-> **"program", "campus_region", "instruction_format", "year_level", "support_level", "academic_risk_flag", and "record_status" are categorical.**
+- Which variables are numeric?
+-> **"gpa", "final_exam_score", "assignment_average", "attendance_rate", "study_hours_weekly", "engagement_score", "practice_quiz_average", "missed_assignments", and "satisfaction_score" are numeric.**
+- Which numeric outcomes could be used in ANOVA?
+-> **"gpa", "final_exam_score", "engagement_score", and "satisfaction_score" could be used in ANOVA.**
+
+# Step 3 — Review the Data Dictionary
+
+```{r, eval=FALSE}
+data_dictionary
+```
+
+Answer briefly:
+
+- Which variables are appropriate grouping variables?
+-> **"program", "campus_region", "instruction_format", "year_level", "support_level", and "academic_risk_flag" are appropriate grouping variables.**
+- Which variables are appropriate numeric outcomes?
+-> **"gpa", "final_exam_score", "assignment_average", "attendance_rate", "engagement_score", "practice_quiz_average", "satisfaction_score"**
+- Which ANOVA question do you want to test?
+-> **"Does mean engagement score differ by support level?"**
+
+# Step 4 — Inspect Group Sizes
+
+Choose a grouping variable.
+
+Example:
+
+```{r, eval=FALSE}
+student_data |>
+  count(support_level, sort = TRUE)
+```
+
+Answer briefly:
+
+- How many groups are there?
+-> **There are 3 groups.**
+- Are the group sizes reasonably balanced?
+-> **The group sizes are not reasonably balanced because the number of students for each group is not close to each other.**
+- Are any groups very small?
+-> **There is no groups that are very small because all groups have more than 50 students.**
+- Why does group size matter before ANOVA?
+-> **It is because very small groups could produce unstable means and may make assumptions harder to assess.**
+
+
+# Step 5 — Define Your ANOVA Question
+
+Choose one numeric outcome and one categorical grouping variable.
+
+Example:
+
+```text
+Question:
+Does mean GPA differ across programs?
+
+Outcome:
+gpa
+
+Group:
+program
+```
+
+Write your own ANOVA question.
+```text
+Question: 
+Does mean engagement score by support level?
+
+Outcome: 
+engagement score
+
+Group: 
+support level
+```
+
+# Step 6 — Write Hypotheses
+
+For the example question:
+
+```text
+Null hypothesis:
+Mean GPA is equal across all programs.
+
+Alternative hypothesis:
+At least one program has a different mean GPA.
+```
+
+Now write hypotheses for your selected question.
+```text
+Null hypothesis: 
+Mean engagement score is equal by support level.
+
+Alternative hypothesis: 
+At least one support level has a different mean engagement score.
+```
+
+Your hypotheses must name:
+
+- the outcome variable
+- the grouping variable
+- the group means being compared
+
+# Step 7 — Create a Grouped Summary Table
+
+Example:
+
+```{r, eval=FALSE}
+anova_summary <- student_data |>
+  group_by(support_level) |>
+  summarise(
+    students = n(),
+    mean_engagement = mean(engagement_score, na.rm = TRUE),
+    median_engagement = median(engagement_score, na.rm = TRUE),
+    sd_engagement = sd(engagement_score, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+anova_summary
+```
+
+Answer briefly:
+
+- Which group has the highest mean?
+-> **High Support Use has the highest mean (84.78)**
+- Which group has the lowest mean?
+-> **Low Support Use has the lowest mean (74.37)**
+- Are the differences large or small?
+-> **The differences are relatively large with a difference of about 10.41**
+- Is the spread similar across groups?
+-> **The spread is similar across groups because their standard deviations are close to each other.**
+
+# Step 8 — Create a Boxplot by Group
+
+Example:
+
+```{r, eval=FALSE}
+ggplot(student_data,
+       aes(x = support_level,
+           y = engagement_score)) +
+  geom_boxplot() +
+  labs(
+    title = "Engagement Score by Support Level",
+    x = "Support Level",
+    y = "Engagement Score"
+  )
+```
+
+Answer briefly:
+
+- Do the group distributions appear different?
+-> **The group distributions appear different because their medians are at different levels.**
+- Do the boxes overlap?
+-> **Yes, the boxes overlap**
+- Are there possible outliers?
+-> **There is one possible outlier in the Low Support Use group.**
+- Does the chart suggest practical differences?
+-> **The chart suggests practical differences because the High Support Use group has higher engagement scores than the Low Support Use does.**
+
+# Step 9 — Run One-Way ANOVA
+
+Example:
+
+```{r, eval=FALSE}
+engagement_support_aov <- aov(
+  engagement_score ~ support_level,
+  data = student_data
+)
+
+summary(engagement_support_aov)
+```
+
+Answer briefly:
+
+- What is the p-value?
+-> **The p-value is 2.02e-07 (0.000000202)**
+- Is the p-value below 0.05?
+-> **The p-value is below 0.05 (2.02e-07 < 0.05)**
+- Do you reject or fail to reject the null hypothesis?
+-> **I reject the null hypothesis that all support level means are equal.**
+- What does the result mean in context?
+-> **There is statistically significant evidence that at least one support level has a different mean engagement score.**
+
+# Step 10 — Optional Tukey Post-Hoc Test
+
+If your ANOVA result is statistically significant, run:
+
+```{r, eval=FALSE}
+TukeyHSD(engagement_support_aov)
+```
+
+Answer briefly:
+
+- Which group pairs appear different?
+-> **All three group pairs appear different.**
+- Are all groups different from each other?
+-> **All groups are different from each other because they have different mean engagement scores.**
+- Does the post-hoc test change your interpretation?
+-> **No, it just supports the ANOVA result and shows that all three group pairs have statistically significant differences.**
+
+If your ANOVA is not statistically significant, explain why Tukey comparisons may not be necessary.
+
+# Step 11 — Practical Meaning
+
+Statistical significance is not the same as practical meaning.
+
+Use your grouped summary and boxplot to answer:
+
+- Are the differences large enough to matter?
+- Would a student, instructor, advisor, or administrator care?
+- Do the distributions overlap heavily?
+- Could the difference affect a decision?
+- What additional data would you want before making a recommendation?
+
+-> **The difference of about 10.41 between the highest and lowest mean engagement score is large enough to matter and may be meaningful in practice. The differences in engagement scores could hep instructor, advisor, and administrator understand and care students' support needs. Although the distributions have different medians, they still overlap. The difference could affect a decision because it helps determine whether student groups need additional support. I would want data on the support types and students' performance.**
+
+# Step 12 — Save the Summary Output
+
+Create the `output` folder if needed.
+
+```{r, eval=FALSE}
+if (!dir.exists("output")) {
+  dir.create("output")
+}
+```
+
+Save your grouped summary.
+
+```{r, eval=FALSE}
+write_csv(
+  anova_summary,
+  "output/anova_summary_output.csv"
+)
+```
+
+# Step 13 — Final ANOVA Conclusion Paragraph
+
+Write one paragraph summarizing your ANOVA.
+
+Use this frame if helpful:
+
+> I conducted a one-way ANOVA to test whether mean engagement score differed across support level. The null hypothesis stated that all group means were equal. The p-value was 0.0000002. Because the p-value was below 0.05, I rejected the null hypothesis. This suggests that at least one support level has a different mean engagement score. However, practical meaning should be evaluated by comparing group means and reviewing the boxplot. Based on the size of the differences, I would conclude that the differences may be meaningful in practice, yet the distributions still overlap.
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+3. Your saved CSV file: `anova_summary_output.csv`
+
+Your submission must include:
+
+- package loading code
+- data import code
+- group size inspection
+- clearly stated ANOVA question
+- null and alternative hypotheses
+- grouped summary table
+- boxplot by group
+- ANOVA output
+- p-value interpretation
+- practical meaning discussion
+- final conclusion paragraph
+- saved output CSV
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 40 | Code imports data, creates summaries, plots, ANOVA, and saved output |
+| Hypotheses and setup | 15 | Outcome, group, null, and alternative are correctly identified |
+| Visualization quality | 15 | Boxplot is readable, labeled, and connected to interpretation |
+| Interpretation | 20 | P-value, significance, and practical meaning are explained correctly |
+| Reproducibility and formatting | 5 | File paths are clear; report is organized and knits |
+| Submission completeness | 5 | Required files and outputs are included |
+
+# Common Mistakes to Avoid
+
+- Do not run ANOVA without identifying outcome and group.
+- Do not use ANOVA for two numeric variables.
+- Do not say ANOVA proves causation.
+- Do not say a significant ANOVA means every group differs.
+- Do not ignore group sizes.
+- Do not ignore the boxplot.
+- Do not stop at the p-value.
+- Do not forget to discuss practical meaning.
+- Do not forget to save the summary CSV.
+
+# Final Reminder
+
+A professional analyst does not simply report:
+
+```text
+p-value < 0.05
+```
+
+A professional analyst explains:
+
+```text
+What was tested?
+What did the evidence suggest?
+How large were the differences?
+Do the differences matter in context?
+```

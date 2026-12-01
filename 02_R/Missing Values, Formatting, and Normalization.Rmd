@@ -1,0 +1,455 @@
+---
+title: "Lab 2 — Data Cleaning and Missing Values"
+author: 'Student: Minh Thy Phu'
+date: "Course Week: 27-Sep"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    latex_engine: xelatex
+mainfont: Arial
+geometry: margin=1in
+---
+
+# Lab 2 Overview
+
+In Lab 1, you imported datasets and inspected their structure. In Lab 2, you will take the next step: cleaning a messy dataset so it becomes more analysis-ready.
+
+You will work with a student-record dataset that contains common data-quality problems such as missing values, inconsistent category labels, numbers stored as text, mixed Yes/No coding, and numeric variables that need normalization.
+
+The goal is not to make the dataset perfect. The goal is to show that you can identify common problems, apply appropriate cleaning steps, verify your results, and explain your decisions.
+
+# Skills Practiced
+
+By the end of this lab, you should be able to:
+
+- import a messy CSV file
+- inspect raw data before cleaning
+- identify missing values using `is.na()` and `colSums()`
+- convert text placeholders to real `NA` values
+- convert numeric-looking text into numeric variables
+- standardize inconsistent category labels
+- convert Yes/No-style variables into logical TRUE/FALSE values
+- normalize selected numeric variables
+- verify the cleaned dataset
+- write a short explanation of cleaning decisions
+
+# Files Provided
+
+You will receive one dataset:
+
+1. `week3_student_records_messy.csv`
+
+Recommended folder structure:
+
+```text
+DSC203_Lab2/
+  Lab2_YourName.Rmd
+  data/
+    week3_student_records_messy.csv
+  output/
+```
+
+Place the dataset inside the `data/` folder.
+
+# Required R Concepts
+
+You must use the following concepts or functions:
+
+- `read_csv()`
+- `glimpse()`
+- `summary()`
+- `is.na()`
+- `colSums()`
+- `mutate()`
+- `case_when()`
+- `parse_number()`
+- `str_trim()` or another string-cleaning function
+- one normalization method
+
+You may also use:
+
+- `unique()`
+- `count()`
+- `na_if()`
+- `drop_na()`
+- `parse_date_time()`
+- `scale()`
+
+# Step 1 — Load Packages
+
+Use this setup code near the top of your file:
+
+```{r, eval=FALSE}
+library(tidyverse)
+library(lubridate)
+library(janitor)
+library(skimr)
+```
+
+If a package is not installed, install it once using:
+
+```{r, eval=FALSE}
+install.packages("tidyverse")
+install.packages("lubridate")
+install.packages("janitor")
+install.packages("skimr")
+```
+
+After installing packages once, comment out the installation lines so your report knits cleanly.
+
+# Step 2 — Import the Dataset
+
+Import the messy dataset:
+
+```{r, eval=FALSE}
+student_raw <- read_csv("data/week3_student_records_messy.csv")
+```
+
+# Step 3 — Inspect the Raw Dataset
+
+Run each of the following before cleaning:
+
+```{r, eval=FALSE}
+dim(student_raw)
+names(student_raw)
+head(student_raw)
+glimpse(student_raw)
+summary(student_raw)
+```
+
+Then answer briefly:
+
+- How many rows are in the dataset?
+-> **There are 24 rows in the dataset.**
+- How many columns are in the dataset?
+-> **There are 10 columns in the dataset.**
+- Which variables appear to have formatting problems?
+-> **There are 6 variables that have formatting problems are "program", "credits_completed", "last_login_days", "online_student", "completed_orientation", and "enrollment_date".**
+- Which variables appear to have incorrect data types?
+-> **There are 6 variables that have incorrect data types are "credits_completed", "gpa", "last_login_days", "online_student", "completed_orientation", "enrollment_date".**
+
+# Step 4 — Check Missing Values
+
+Use the following code:
+
+```{r, eval=FALSE}
+colSums(is.na(student_raw))
+sum(is.na(student_raw))
+```
+
+Then inspect values that may represent missing information but are not yet true `NA` values.
+
+Examples:
+
+```{r, eval=FALSE}
+unique(student_raw$gpa)
+unique(student_raw$last_login_days)
+unique(student_raw$program)
+```
+
+Answer briefly:
+
+- Which columns have true missing values?
+-> **There are 4 columns that have true missing values are "program", "credits_completed", "completed_orientation", and "satisfaction_score".**
+- Which columns have text values that might need to become missing values?
+-> **There are 2 columns that need to become missing values are "gpa" and "last_login_days".**
+- Why is it important to convert missing placeholders into real `NA` values?
+-> **Converting missing placeholders into real "NA" values is to make R be able to recognize and handle missing values correctly.**
+
+# Step 5 — Clean Numeric Variables
+
+The dataset contains numeric variables that may have imported as text.
+
+Create cleaned versions of these variables:
+
+- `credits_clean`
+- `gpa_clean`
+- `login_days_clean`
+- `satisfaction_clean`
+
+Example starter code:
+
+```{r, eval=FALSE}
+student_clean <- student_raw |>
+  mutate(
+    credits_clean = parse_number(credits_completed),
+    gpa_clean = na_if(gpa, "not available"),
+    gpa_clean = as.numeric(gpa_clean),
+    login_days_clean = na_if(last_login_days, "N/A"),
+    login_days_clean = parse_number(login_days_clean),
+    satisfaction_clean = as.numeric(satisfaction_score)
+  )
+```
+
+After running the code, inspect the cleaned variables:
+
+```{r, eval=FALSE}
+glimpse(student_clean)
+summary(student_clean$credits_clean)
+summary(student_clean$gpa_clean)
+summary(student_clean$login_days_clean)
+```
+
+Answer briefly:
+
+- Which variables successfully converted to numeric?
+-> **There are 4 variables that successfully converted to numeric are "credits_clean", "gpa_clean", "login_days_clean", and "satisfaction_clean".**
+- Did any values become `NA` during conversion?
+-> **Yes, some values ("not available","N/A", "twelve", and "eleven") becomes "NA" during conversion.**
+- Why might written words such as `twelve` or `eleven` not convert automatically?
+-> **Written words such as "twelve" or "eleven" might not convert automatically because the parse_number() function is to extract numbers from text and not covert number words to numbers.**
+
+# Step 6 — Standardize Program Labels
+
+The `program` column contains inconsistent labels.
+
+First inspect the unique values:
+
+```{r, eval=FALSE}
+unique(student_clean$program)
+```
+
+Then create a cleaned program variable:
+
+```{r, eval=FALSE}
+student_clean <- student_clean |>
+  mutate(
+    program_trimmed = str_trim(program),
+    program_clean = case_when(
+      program_trimmed %in% c(
+        "Data Science", 
+        "DATA SCIENCE",
+        "Data Sci", 
+        "DS"
+      ) ~ "Data Science",
+      program_trimmed %in% c(
+        "Computer Science", 
+        "Comp Sci"
+      ) ~ "Computer Science",
+      program_trimmed %in% c(
+        "Business Analytics", 
+        "BUS ANALYTICS",
+        "Business analytics"
+      ) ~ "Business Analytics",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+Verify the result:
+
+```{r, eval=FALSE}
+count(student_clean, program_clean)
+```
+
+Answer briefly:
+
+- How many clean program categories remain?
+-> **There are 3 clean program categories, which are Business Analytics, Computer Science, and Data Science.**
+- Which original labels were combined?
+-> **"Data Science", "DATA SCIENCE", "Data Sci", and "DS" are combined into "Data Science". "Computer Science" and "Comp Sci" are combined into "Computer Science". "Business Analytics", "BUS ANALYTICS", and "Business analytics" are combined into "Business Analytics."**
+- Did any program values remain missing?
+-> **Yes, there is 1 program value that remained missing.**
+
+# Step 7 — Clean Logical Variables
+
+The dataset contains Yes/No-style variables with inconsistent coding.
+
+Create cleaned logical variables:
+
+- `online_clean`
+- `orientation_clean`
+
+Starter code:
+
+```{r, eval=FALSE}
+student_clean <- student_clean |>
+  mutate(
+    online_text = str_to_lower(str_trim(as.character(online_student))),
+    orientation_text = str_to_lower(str_trim(as.character(completed_orientation))),
+    online_clean = case_when(
+      online_text %in% c("yes", "y", "true") ~ TRUE,
+      online_text %in% c("no", "n", "false") ~ FALSE,
+      TRUE ~ NA
+    ),
+    orientation_clean = case_when(
+      orientation_text %in% c("yes", "y", "true") ~ TRUE,
+      orientation_text %in% c("no", "n", "false") ~ FALSE,
+      TRUE ~ NA
+    )
+  )
+```
+
+Verify the result:
+
+```{r, eval=FALSE}
+count(student_clean, online_clean)
+count(student_clean, orientation_clean)
+```
+
+# Step 8 — Clean or Parse Enrollment Date
+
+The `enrollment_date` column may include multiple date formats.
+
+Use `parse_date_time()` from `lubridate`:
+
+```{r, eval=FALSE}
+student_clean <- student_clean |>
+  mutate(
+    enrollment_date_clean = parse_date_time(
+      enrollment_date,
+      orders = c("ymd", "mdy", "bdy")
+    )
+  )
+```
+
+Verify:
+
+```{r, eval=FALSE}
+summary(student_clean$enrollment_date_clean)
+```
+
+Answer briefly:
+
+- Did the date variable convert successfully?
+-> **Yes, the date variable converted successfully.**
+- Why are dates sometimes difficult to clean?
+-> **Dates are sometimes difficult to clean because dates are formatted in various ways, such as "2026-08-28", "08/29/2026", "2026/08/30", "Aug 31 2026", "9/2/2026", and "09-04-2026".**
+
+# Step 9 — Normalize Numeric Variables
+
+Create normalized versions of at least two numeric variables.
+
+Use min-max normalization for `credits_clean`:
+
+```{r, eval=FALSE}
+student_clean <- student_clean |>
+  mutate(
+    credits_minmax = (credits_clean - min(credits_clean, na.rm = TRUE)) /
+      (max(credits_clean, na.rm = TRUE) - min(credits_clean, na.rm = TRUE))
+  )
+```
+
+Use z-score standardization for `gpa_clean`:
+
+```{r, eval=FALSE}
+student_clean <- student_clean |>
+  mutate(
+    gpa_z = as.numeric(scale(gpa_clean))
+  )
+```
+
+Verify:
+
+```{r, eval=FALSE}
+summary(student_clean$credits_minmax)
+summary(student_clean$gpa_z)
+```
+
+Answer briefly:
+
+- What does min-max normalization do?
+-> **Min-max normalization rescales values to a range from 0 to 1.**
+- What does a z-score represent?
+-> **A z-score represents how many standard deviation that values that are above or below the mean.**
+- Why should normalization happen after cleaning?
+-> **Normalization should happen after cleaning because errors and invalid values can affect the normalized results, leading to incorrect conclusions.**
+
+# Step 10 — Verify the Final Cleaned Dataset
+
+Run final checks:
+
+```{r, eval=FALSE}
+glimpse(student_clean)
+summary(student_clean)
+colSums(is.na(student_clean))
+```
+
+Create a small final table showing selected cleaned columns:
+
+```{r, eval=FALSE}
+student_clean |>
+  select(
+    student_id,
+    student_name,
+    program_clean,
+    credits_clean,
+    gpa_clean,
+    login_days_clean,
+    online_clean,
+    orientation_clean,
+    enrollment_date_clean,
+    credits_minmax,
+    gpa_z
+  ) |>
+  head(10)
+```
+
+# Step 11 — Write a Cleaning Summary Paragraph
+
+Write one paragraph explaining what you cleaned and why.
+
+Your paragraph should include:
+
+- at least two problems found in the raw dataset
+- at least three cleaning steps you performed
+- one comment about missing values
+- one comment about normalization
+- one limitation that still remains
+
+Use this sentence frame if helpful:
+
+> The raw dataset needed cleaning because it has formatting problems, incorrect data types, and missing values. I found problems such as missing values, inconsistent category labels, numbers stored as text, mixed Yes/No coding, and numeric variables that need normalization. I cleaned the data by cleaning numeric variables, standardizing program labels, cleaning logical variables, and cleaning or parsing enrollment date. I converted missing placeholders into `NA` where appropriate and checked missingness using is.na(), colSums(), and na_if. I also normalized numeric variables such as "credits_clean" and "gpa_clean" because it helps numeric variables on a standardized scale and makes them easier to compare. One limitation is that some missing values remain in the dataset. Overall, the cleaned dataset is more analysis-ready because it has more consistent formats and appropriate datatypes.
+
+# Deliverables
+
+Submit:
+
+1. Your completed `.Rmd` file
+2. A rendered PDF or HTML report
+
+Your submission must include:
+
+- package loading code
+- import code
+- raw data inspection
+- missing-value checks
+- numeric conversion
+- category cleaning
+- logical variable cleaning
+- date parsing attempt
+- normalization
+- final verification
+- cleaning summary paragraph
+
+# Grading Rubric
+
+| Category | Points | Description |
+|---|---:|---|
+| Code correctness | 30 | Code imports the file, loads packages, and runs without major errors |
+| Missing-value handling | 15 | Missing values and placeholders are identified and handled appropriately |
+| Type conversion | 15 | Numeric, logical, and date variables are converted thoughtfully |
+| Category formatting | 10 | Program labels and Yes/No fields are standardized |
+| Normalization | 10 | At least two numeric variables are normalized or standardized correctly |
+| Verification | 10 | Student checks cleaned data using inspection and summary functions |
+| Written interpretation | 10 | Cleaning summary clearly explains decisions and limitations |
+
+# Common Mistakes to Avoid
+
+- Do not clean without inspecting first.
+- Do not ignore warnings from type conversion.
+- Do not assume blanks, `N/A`, and `NA` are automatically the same.
+- Do not treat `0` as missing unless you can justify it.
+- Do not overwrite raw variables too early without checking the result.
+- Do not normalize variables before converting them to numeric.
+- Do not submit only screenshots.
+- Do not forget to knit the final report.
+
+# Final Reminder
+
+The goal of Lab 2 is careful first-pass cleaning.
+
+A professional analyst asks:
+
+> What did I change, why did I change it, and how do I know the result is better?
